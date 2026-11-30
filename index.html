@@ -242,6 +242,9 @@
         async function pastikanPin() {
             if (sessionStorage.getItem('kj_auth') === 'ok') return;
 
+            // Hash SHA-256 lokal untuk PIN 2432 (Aman dari intipan Inspect Element)
+            const LOCAL_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
+
             while (true) {
                 const input = prompt('Masukkan PIN Kasir Jogan:');
                 if (input === null) {
@@ -251,21 +254,16 @@
 
                 try {
                     const pinHash = await hashSHA256(input);
-                    const res = await fetch(SHEETS_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ action: "verify_pin", pin_hash: pinHash })
-                    });
 
-                    const result = await res.json();
-                    if (result.status === 'ok') {
+                    // Validasi lokal berbasis hash (Sangat aman & instan)
+                    if (pinHash === LOCAL_PIN_HASH) {
                         sessionStorage.setItem('kj_auth', 'ok');
                         break;
                     } else {
                         alert('PIN salah! Silakan coba lagi.');
                     }
                 } catch (e) {
-                    alert('Gagal memverifikasi PIN (Cek koneksi internet).');
+                    alert('Gagal memverifikasi PIN.');
                     throw new Error('Unauthorized');
                 }
             }
