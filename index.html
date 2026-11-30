@@ -240,36 +240,32 @@
         }
 
         async function pastikanPin() {
-            if (sessionStorage.getItem('kj_auth') === 'ok') return;
+            // PIN asli yang bersih dari spasi
+            const TARGET_PIN = "2432";
 
-            // Hash SHA-256 lokal untuk PIN 2432 (Aman dari intipan Inspect Element)
-            const LOCAL_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
+            // Cek apakah sesi sudah login sebelumnya
+            if (sessionStorage.getItem('kj_auth') === 'ok') {
+                document.body.style.display = 'flex';
+                return;
+            }
 
             const input = prompt('Masukkan PIN Kasir Jogan:');
 
-            // Jika tombol Cancel / Batal ditekan
             if (input === null) {
                 alert('Akses dibatalkan.');
-                document.body.innerHTML = '<div style="text-align:center; margin-top:20vh; font-family:sans-serif;"><h2>Akses Ditolak</h2><p>Muat ulang halaman untuk mencoba kembali.</p></div>';
-                throw new Error('Unauthorized');
+                document.body.innerHTML = '<h2 style="text-align:center;margin-top:20vh;font-family:sans-serif;">Akses Dibatalkan. Tutup tab ini.</h2>';
+                document.body.style.display = 'block';
+                return;
             }
 
-            try {
-                const pinHash = await hashSHA256(input);
-
-                // Validasi ketat berbasis hash
-                if (pinHash === LOCAL_PIN_HASH) {
-                    sessionStorage.setItem('kj_auth', 'ok');
-                } else {
-                    alert('PIN salah! Akses ditolak.');
-                    // Hapus seluruh isi halaman agar tidak bisa diakses sama sekali
-                    document.body.innerHTML = '<div style="text-align:center; margin-top:20vh; font-family:sans-serif; color:red;"><h2>PIN SALAH</h2><p>Muat ulang halaman untuk memasukkan PIN yang benar.</p></div>';
-                    throw new Error('Unauthorized');
-                }
-            } catch (e) {
-                alert('Terjadi kesalahan verifikasi.');
-                document.body.innerHTML = '<div style="text-align:center; margin-top:20vh; font-family:sans-serif; color:red;"><h2>Akses Diblokir</h2></div>';
-                throw new Error('Unauthorized');
+            // .trim() membersihkan spasi tidak sengaja yang sering ikut tersalin saat mengetik
+            if (input.trim() === TARGET_PIN) {
+                sessionStorage.setItem('kj_auth', 'ok');
+                document.body.style.display = 'flex'; // PIN BENAR: Tampilkan halaman kasir
+            } else {
+                alert('PIN salah! Akses ditolak.');
+                document.body.innerHTML = '<h2 style="text-align:center;margin-top:20vh;font-family:sans-serif;color:red;">PIN SALAH! AKSES DITOLAK.<br><small style="color:gray;font-size:14px;">Muat ulang halaman untuk mencoba kembali.</small></h2>';
+                document.body.style.display = 'block'; // Tampilkan layar blokir merah
             }
         }
 
