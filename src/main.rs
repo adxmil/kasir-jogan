@@ -88,6 +88,12 @@ struct SheetsPayload {
     total_hpp: i64,
 }
 
+#[derive(Serialize)]
+struct SyncMenuPayload {
+    action: String,
+    menus: Vec<MenuItem>,
+}
+
 #[tokio::main]
 async fn main() {
     let port: u16 = env::var("PORT")
@@ -201,6 +207,32 @@ fn cek_pin(headers: &HeaderMap, expected_pin: &str) -> bool {
         .unwrap_or(false)
 }
 
+fn trigger_sync_menu(state: &AppState) {
+    if let Some(webhook_url) = state.sheets_webhook.clone() {
+        let client = state.http_client.clone();
+        let db = state.db.clone();
+
+        tokio::spawn(async move {
+            if let Ok(menus) = sqlx::query_as::<_, MenuItem>(
+                "SELECT id, nama, kategori, harga, hpp FROM menu ORDER BY kategori, nama",
+            )
+            .fetch_all(&db)
+            .await
+            {
+                let payload = SyncMenuPayload {
+                    action: "sync_menu".to_string(),
+                    menus,
+                };
+
+                match client.post(&webhook_url).json(&payload).send().await {
+                    Ok(resp) => println!("Sync Menu ke Sheets selesai: {}", resp.status()),
+                    Err(e) => eprintln!("Gagal sync Menu ke Sheets: {}", e),
+                }
+            }
+        });
+    }
+}
+
 async fn get_menu(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -237,6 +269,8 @@ async fn create_menu(
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
+    trigger_sync_menu(&state);
+
     Ok(StatusCode::CREATED)
 }
 
@@ -254,6 +288,8 @@ async fn delete_menu(
         .execute(&state.db)
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    trigger_sync_menu(&state);
 
     Ok(StatusCode::NO_CONTENT)
 }
