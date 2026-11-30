@@ -1,6 +1,6 @@
 use axum::{
     extract::{Path, State},
-    http::{HeaderMap, StatusCode},
+    http::\{HeaderMap, StatusCode},
     response::{Html, IntoResponse, Json},
     routing::{delete, get},
     Router,
@@ -18,6 +18,8 @@ struct Assets;
 struct AppState {
     db: SqlitePool,
     pin_kasir: String,
+    sheets_webhook: Option<String>,
+    http_client: reqwest::Client,
 }
 
 #[derive(Serialize, FromRow)]
@@ -37,7 +39,7 @@ struct CreateMenuRequest {
     hpp: i64,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 struct OrderItem {
     menu_id: i64,
     nama: String,
@@ -75,6 +77,17 @@ struct TransaksiItem {
     metode_bayar: String,
 }
 
+#[derive(Serialize)]
+struct SheetsPayload {
+    waktu: String,
+    detail: String,
+    total: i64,
+    bayar: i64,
+    kembalian: i64,
+    metode_bayar: String,
+    total_hpp: i64,
+}
+
 #[tokio::main]
 async fn main() {
     let port: u16 = env::var("PORT")
@@ -83,6 +96,13 @@ async fn main() {
         .expect("PORT harus berupa angka");
     let db_path = env::var("DB_PATH").unwrap_or_else(|_| "kasir.db".to_string());
     let pin_kasir = env::var("PIN_KASIR").unwrap_or_else(|_| "123456".to_string());
+    let sheets_webhook = env::var("SHEETS_URL").ok().filter(|s| !s.is_empty());
+
+    if sheets_webhook.is_some() {
+        println!("Auto-sync Google Sheets: AKTIF");
+    } else {
+        println!("Auto-sync Google Sheets: NONAKTIF (set env SHEETS_URL untuk mengaktifkan)");
+    }
 
     let db_url = format!("sqlite:{}?mode=rwc", db_path);
     let pool = SqlitePoolOptions::new()
@@ -145,7 +165,12 @@ async fn main() {
         }
     }
 
-    let state = AppState { db: pool, pin_kasir };
+    let state = AppState {
+        db: pool,
+        pin_kasir,
+        sheets_webhook,
+        http_client: reqwest::Client::new(),
+    };
 
     let app = Router::new()
         .route("/", get(serve_index))
@@ -266,18 +291,58 @@ async fn create_transaksi(
     let res = sqlx::query(
         "INSERT INTO transaksi (detail_json, total, total_hpp, bayar, kembalian, metode_bayar) VALUES (?, ?, ?, ?, ?, ?)",
     )
-    .bind(detail_json)
+    .bind(&detail_json)
     .bind(payload.total)
     .bind(payload.total_hpp)
     .bind(payload.bayar)
     .bind(payload.kembalian)
-    .bind(payload.metode_bayar)
+    .bind(&payload.metode_bayar)
     .execute(&state.db)
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
+    let inserted_id = res.last_insert_rowid();
+
+    // Kirim ke Google Sheets di background jika SHEETS_URL diatur
+    if let Some(webhook_url) = state.sheets_webhook.clone() {
+        let client = state.http_client.clone();
+        let db = state.db.clone();
+        let ringkas = payload
+            .items
+            .iter()
+            .map(|i| format!("{} ({}) x{}", i.nama, i.varian, i.qty))
+            .collect::<Vec<_>>()
+            .join("; ");
+
+        let sheets_data = SheetsPayload {
+            waktu: String::new(),
+            detail: ringkas,
+            total: payload.total,
+            bayar: payload.bayar,
+            kembalian: payload.kembalian,
+            metode_bayar: payload.metode_bayar,
+            total_hpp: payload.total_hpp,
+        };
+
+        tokio::spawn(async move {
+            let waktu_db: (String,) = sqlx::query_as("SELECT waktu FROM transaksi WHERE id = ?")
+                .bind(inserted_id)
+                .fetch_one(&db)
+                .await
+                .unwrap_or_else(|_| ("-".to_string(),));
+
+            let mut body = sheets_data;
+            body.waktu = waktu_db.0;
+
+            match client.post(&webhook_url).json(&body).send().await {
+                Ok(resp) => println!("Sync Sheets #{} selesai: {}", inserted_id, resp.status()),
+                Err(e) => eprintln!("Gagal sync Sheets #{}: {}", inserted_id, e),
+            }
+        });
+    }
+
     Ok(Json(OrderResponse {
-        id: res.last_insert_rowid(),
+        id: inserted_id,
         status: "sukses".to_string(),
     }))
 }
