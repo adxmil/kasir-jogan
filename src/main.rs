@@ -1,6 +1,6 @@
 use axum::{
     extract::{Path, State},
-    http::\{HeaderMap, StatusCode},
+    http::{HeaderMap, StatusCode},
     response::{Html, IntoResponse, Json},
     routing::{delete, get},
     Router,
