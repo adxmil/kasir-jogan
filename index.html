@@ -206,7 +206,6 @@
     <script>
         const DEFAULT_SHEETS_URL = "https://script.google.com/macros/s/AKfycbzuvleh6Cq2tnhX7DrDjBqm5jPWjWG_X9FUnZdF7gMuihgZELeIwmt1Vuq_0iQ5vYyD/exec";
         const SHEETS_URL = localStorage.getItem('kj_sheets_url') || DEFAULT_SHEETS_URL;
-        const DEFAULT_PIN = "2432";
 
         const DEFAULT_MENUS = [
             { id: 1, nama: "Kopi Susu Gula Aren", kategori: "Kopi Susu", harga: 18000, hpp: 7500 },
@@ -233,14 +232,42 @@
             return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
         }
 
-        function pastikanPin() {
+        async function hashSHA256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function pastikanPin() {
             if (sessionStorage.getItem('kj_auth') === 'ok') return;
-            const input = prompt('Masukkan PIN Kasir Jogan:');
-            if (input === DEFAULT_PIN) {
-                sessionStorage.setItem('kj_auth', 'ok');
-            } else {
-                alert('PIN salah! Muat ulang halaman.');
-                throw new Error('Unauthorized');
+
+            while (true) {
+                const input = prompt('Masukkan PIN Kasir Jogan:');
+                if (input === null) {
+                    alert('Akses dibatalkan.');
+                    throw new Error('Unauthorized');
+                }
+
+                try {
+                    const pinHash = await hashSHA256(input);
+                    const res = await fetch(SHEETS_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: "verify_pin", pin_hash: pinHash })
+                    });
+
+                    const result = await res.json();
+                    if (result.status === 'ok') {
+                        sessionStorage.setItem('kj_auth', 'ok');
+                        break;
+                    } else {
+                        alert('PIN salah! Silakan coba lagi.');
+                    }
+                } catch (e) {
+                    alert('Gagal memverifikasi PIN (Cek koneksi internet).');
+                    throw new Error('Unauthorized');
+                }
             }
         }
 
