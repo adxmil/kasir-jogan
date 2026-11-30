@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kasir Jogan — POS Kedai Kopi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #area-struk, #area-struk * { visibility: visible; }
+            #area-struk {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 58mm;
+                font-family: monospace;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Header & Navigasi Tab -->
+    <header class="bg-stone-900 text-amber-50 px-6 py-3 flex justify-between items-center shadow">
+        <div class="flex items-center gap-4">
+            <span class="text-xl font-bold tracking-wide">☕ KASIR JOGAN</span>
+            <nav class="flex gap-1 bg-stone-800 p-1 rounded-lg text-sm">
+                <button onclick="switchTab('kasir')" id="nav-kasir" class="px-3 py-1 rounded bg-amber-600 text-white font-semibold">Kasir</button>
+                <button onclick="switchTab('laporan')" id="nav-laporan" class="px-3 py-1 rounded text-stone-300 hover:text-white">Laporan</button>
+                <button onclick="switchTab('menu')" id="nav-menu" class="px-3 py-1 rounded text-stone-300 hover:text-white">Kelola Menu</button>
+            </nav>
+        </div>
+        <div id="varian-controls" class="flex gap-2">
+            <button onclick="setVarian('Ice')" id="btn-ice" class="px-4 py-1.5 rounded font-semibold bg-sky-600 text-white">❄️ ICE</button>
+            <button onclick="setVarian('Hot')" id="btn-hot" class="px-4 py-1.5 rounded font-semibold bg-stone-700 text-stone-300">🔥 HOT</button>
+        </div>
+    </header>
+
+    <!-- TAB 1: KASIR -->
+    <main id="tab-kasir" class="flex-1 flex overflow-hidden">
+        <div class="w-2/3 p-4 overflow-y-auto">
+            <div id="menu-grid" class="grid grid-cols-2 md:grid-cols-3 gap-3"></div>
+        </div>
+
+        <div class="w-1/3 bg-white border-l border-stone-200 flex flex-col justify-between p-4 shadow-lg">
+            <div>
+                <h2 class="font-bold text-lg border-b pb-2 mb-3">Pesanan Aktif</h2>
+                <div id="cart-list" class="space-y-2 max-h-[42vh] overflow-y-auto pr-1"></div>
+            </div>
+
+            <div class="border-t pt-3 space-y-2.5">
+                <div class="flex justify-between text-lg font-bold">
+                    <span>Total</span>
+                    <span id="total-harga">Rp 0</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setMetode('Tunai')" id="metode-tunai" class="py-1.5 rounded font-semibold text-sm bg-stone-800 text-white">💵 Tunai</button>
+                    <button onclick="setMetode('QRIS')" id="metode-qris" class="py-1.5 rounded font-semibold text-sm bg-stone-200 text-stone-700">📱 QRIS</button>
+                </div>
+
+                <div>
+                    <label class="text-xs font-semibold text-stone-500">Uang Bayar (Rp)</label>
+                    <input type="number" id="input-bayar" oninput="hitungKembalian()" class="w-full border rounded px-3 py-2 text-lg font-bold mt-1" placeholder="0">
+                    <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+                        <button onclick="setBayarPas()" class="bg-stone-200 hover:bg-stone-300 text-xs py-1.5 rounded font-semibold">Uang Pas</button>
+                        <button onclick="setBayar(50000)" class="bg-stone-200 hover:bg-stone-300 text-xs py-1.5 rounded font-semibold">50.000</button>
+                        <button onclick="setBayar(100000)" class="bg-stone-200 hover:bg-stone-300 text-xs py-1.5 rounded font-semibold">100.000</button>
+                    </div>
+                </div>
+
+                <div class="flex justify-between text-sm font-semibold text-emerald-700">
+                    <span>Kembalian</span>
+                    <span id="text-kembalian">Rp 0</span>
+                </div>
+
+                <button onclick="prosesBayar()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-lg shadow transition">
+                    BAYAR & CETAK STRUK
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- TAB 2: LAPORAN TRANSAKSI -->
+    <section id="tab-laporan" class="hidden flex-1 p-6 overflow-y-auto">
+        <div class="max-w-5xl mx-auto space-y-4">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-2xl font-bold">Laporan Penjualan</h2>
+                    <p class="text-sm text-stone-500">Total Omzet Tercatat: <span id="laporan-omzet" class="font-bold text-emerald-700 text-lg">Rp 0</span></p>
+                </div>
+                <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-semibold text-sm shadow">
+                    📥 Unduh CSV
+                </button>
+            </div>
+            <div class="bg-white rounded-xl shadow border overflow-hidden">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-stone-800 text-white">
+                        <tr>
+                            <th class="p-3">ID</th>
+                            <th class="p-3">Waktu</th>
+                            <th class="p-3">Detail Pesanan</th>
+                            <th class="p-3">Metode</th>
+                            <th class="p-3 text-right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="laporan-tbody" class="divide-y"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 3: KELOLA MENU -->
+    <section id="tab-menu" class="hidden flex-1 p-6 overflow-y-auto">
+        <div class="max-w-4xl mx-auto grid md:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow border h-fit space-y-3">
+                <h3 class="font-bold text-lg">Tambah Menu Baru</h3>
+                <div>
+                    <label class="text-xs font-semibold">Nama Menu</label>
+                    <input type="text" id="new-nama" class="w-full border rounded px-3 py-2 mt-1" placeholder="Contoh: Kopi Tubruk">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold">Kategori</label>
+                    <select id="new-kategori" class="w-full border rounded px-3 py-2 mt-1">
+                        <option>Kopi Susu</option>
+                        <option>Manual Brew</option>
+                        <option>Espresso Base</option>
+                        <option>Non-Kopi</option>
+                        <option>Snack</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-semibold">Harga (Rp)</label>
+                    <input type="number" id="new-harga" class="w-full border rounded px-3 py-2 mt-1" placeholder="15000">
+                </div>
+                <button onclick="tambahMenuBaru()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 rounded-lg">
+                    Simpan Menu
+                </button>
+            </div>
+
+            <div class="md:col-span-2 bg-white rounded-xl shadow border overflow-hidden">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-stone-800 text-white">
+                        <tr>
+                            <th class="p-3">Menu</th>
+                            <th class="p-3">Kategori</th>
+                            <th class="p-3 text-right">Harga</th>
+                            <th class="p-3 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="manage-menu-tbody" class="divide-y"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Area Struk Hidden untuk Print Thermal 58mm -->
+    <div id="area-struk" class="hidden print:block p-2">
+        <div class="text-center font-bold">KASIR JOGAN</div>
+        <div class="text-center text-xs mb-2" id="struk-waktu"></div>
+        <hr class="border-dashed border-black my-1">
+        <div id="struk-items" class="space-y-1"></div>
+        <hr class="border-dashed border-black my-1">
+        <div class="flex justify-between font-bold"><span>TOTAL</span><span id="struk-total"></span></div>
+        <div class="flex justify-between"><span id="struk-metode-label">BAYAR</span><span id="struk-bayar"></span></div>
+        <div class="flex justify-between"><span>KEMBALI</span><span id="struk-kembali"></span></div>
+        <div class="text-center mt-3 text-xs">Terima Kasih!</div>
+    </div>
+
+    <script>
+        let menus = [];
+        let cart = [];
+        let transaksiList = [];
+        let currentVarian = 'Ice';
+        let currentMetode = 'Tunai';
+        let pinKasir = sessionStorage.getItem('pin_kasir') || '';
+
+        const formatRp = (num) => 'Rp ' + num.toLocaleString('id-ID');
+
+        function pastikanPin() {
+            if (!pinKasir) {
+                pinKasir = prompt('Masukkan PIN Kasir Jogan (default: 123456):') || '';
+                sessionStorage.setItem('pin_kasir', pinKasir);
+            }
+        }
+
+        function switchTab(tab) {
+            ['kasir', 'laporan', 'menu'].forEach(t => {
+                document.getElementById('tab-' + t).classList.add('hidden');
+                document.getElementById('nav-' + t).className = 'px-3 py-1 rounded text-stone-300 hover:text-white';
+            });
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+            document.getElementById('nav-' + tab).className = 'px-3 py-1 rounded bg-amber-600 text-white font-semibold';
+            document.getElementById('varian-controls').style.display = tab === 'kasir' ? 'flex' : 'none';
+
+            if (tab === 'laporan') loadLaporan();
+            if (tab === 'menu') renderManageMenu();
+        }
+
+        function setVarian(v) {
+            currentVarian = v;
+            document.getElementById('btn-ice').className = v === 'Ice'
+                ? 'px-4 py-1.5 rounded font-semibold bg-sky-600 text-white'
+                : 'px-4 py-1.5 rounded font-semibold bg-stone-700 text-stone-300';
+            document.getElementById('btn-hot').className = v === 'Hot'
+                ? 'px-4 py-1.5 rounded font-semibold bg-rose-600 text-white'
+                : 'px-4 py-1.5 rounded font-semibold bg-stone-700 text-stone-300';
+        }
+
+        function setMetode(m) {
+            currentMetode = m;
+            document.getElementById('metode-tunai').className = m === 'Tunai'
+                ? 'py-1.5 rounded font-semibold text-sm bg-stone-800 text-white'
+                : 'py-1.5 rounded font-semibold text-sm bg-stone-200 text-stone-700';
+            document.getElementById('metode-qris').className = m === 'QRIS'
+                ? 'py-1.5 rounded font-semibold text-sm bg-stone-800 text-white'
+                : 'py-1.5 rounded font-semibold text-sm bg-stone-200 text-stone-700';
+            if (m === 'QRIS') setBayarPas();
+        }
+
+        async function loadMenu() {
+            pastikanPin();
+            const res = await fetch('/api/menu', { headers: { 'X-Pin-Kasir': pinKasir } });
+            if (res.status === 401) {
+                sessionStorage.removeItem('pin_kasir');
+                pinKasir = '';
+                alert('PIN salah! Muat ulang halaman.');
+                return;
+            }
+            menus = await res.json();
+            const grid = document.getElementById('menu-grid');
+            grid.innerHTML = menus.map(m => `
+                <button onclick="addToCart(${m.id})" class="bg-white p-4 rounded-xl shadow-sm border border-stone-200 hover:border-amber-500 text-left transition flex flex-col justify-between h-28">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-wider text-amber-700 font-bold">${m.kategori}</span>
+                        <h3 class="font-bold text-stone-800 leading-tight mt-0.5">${m.nama}</h3>
+                    </div>
+                    <div class="font-semibold text-stone-600">${formatRp(m.harga)}</div>
+                </button>
+            `).join('');
+            renderManageMenu();
+        }
+
+        function renderManageMenu() {
+            const tbody = document.getElementById('manage-menu-tbody');
+            tbody.innerHTML = menus.map(m => `
+                <tr>
+                    <td class="p-3 font-semibold">${m.nama}</td>
+                    <td class="p-3 text-stone-500">${m.kategori}</td>
+                    <td class="p-3 text-right">${formatRp(m.harga)}</td>
+                    <td class="p-3 text-center">
+                        <button onclick="hapusMenu(${m.id})" class="text-rose-600 hover:underline text-xs font-bold">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function tambahMenuBaru() {
+            const nama = document.getElementById('new-nama').value.trim();
+            const kategori = document.getElementById('new-kategori').value;
+            const harga = parseInt(document.getElementById('new-harga').value) || 0;
+            if (!nama || harga <= 0) return alert('Isi nama dan harga dengan benar.');
+
+            const res = await fetch('/api/menu', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Pin-Kasir': pinKasir },
+                body: JSON.stringify({ nama, kategori, harga })
+            });
+            if (res.ok) {
+                document.getElementById('new-nama').value = '';
+                document.getElementById('new-harga').value = '';
+                loadMenu();
+            }
+        }
+
+        async function hapusMenu(id) {
+            if (!confirm('Hapus menu ini?')) return;
+            const res = await fetch('/api/menu/' + id, {
+                method: 'DELETE',
+                headers: { 'X-Pin-Kasir': pinKasir }
+            });
+            if (res.ok) loadMenu();
+        }
+
+        function addToCart(id) {
+            const item = menus.find(m => m.id === id);
+            const existing = cart.find(c => c.menu_id === id && c.varian === currentVarian);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ menu_id: item.id, nama: item.nama, varian: currentVarian, qty: 1, harga: item.harga });
+            }
+            renderCart();
+        }
+
+        function updateQty(index, delta) {
+            cart[index].qty += delta;
+            if (cart[index].qty <= 0) cart.splice(index, 1);
+            renderCart();
+        }
+
+        function getTotal() {
+            return cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
+        }
+
+        function renderCart() {
+            const list = document.getElementById('cart-list');
+            list.innerHTML = cart.map((c, i) => `
+                <div class="flex justify-between items-center bg-stone-50 p-2 rounded border">
+                    <div>
+                        <div class="font-semibold text-sm">${c.nama} <span class="text-xs px-1.5 py-0.5 rounded bg-stone-200">${c.varian}</span></div>
+                        <div class="text-xs text-stone-500">${formatRp(c.harga)} x ${c.qty}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="updateQty(${i}, -1)" class="w-6 h-6 bg-stone-200 rounded font-bold">-</button>
+                        <span class="text-sm font-bold w-4 text-center">${c.qty}</span>
+                        <button onclick="updateQty(${i}, 1)" class="w-6 h-6 bg-stone-200 rounded font-bold">+</button>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('total-harga').innerText = formatRp(getTotal());
+            if (currentMetode === 'QRIS') setBayarPas();
+            else hitungKembalian();
+        }
+
+        function setBayarPas() {
+            document.getElementById('input-bayar').value = getTotal();
+            hitungKembalian();
+        }
+
+        function setBayar(nominal) {
+            document.getElementById('input-bayar').value = nominal;
+            hitungKembalian();
+        }
+
+        function hitungKembalian() {
+            const total = getTotal();
+            const bayar = parseInt(document.getElementById('input-bayar').value) || 0;
+            const kembali = Math.max(0, bayar - total);
+            document.getElementById('text-kembalian').innerText = formatRp(kembali);
+        }
+
+        async function prosesBayar() {
+            const total = getTotal();
+            const bayar = parseInt(document.getElementById('input-bayar').value) || 0;
+            if (cart.length === 0) return alert('Keranjang masih kosong!');
+            if (bayar < total) return alert('Uang bayar kurang!');
+
+            const kembalian = bayar - total;
+            const res = await fetch('/api/transaksi', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Pin-Kasir': pinKasir },
+                body: JSON.stringify({ items: cart, total, bayar, kembalian, metode_bayar: currentMetode })
+            });
+
+            if (res.ok) {
+                document.getElementById('struk-waktu').innerText = new Date().toLocaleString('id-ID');
+                document.getElementById('struk-items').innerHTML = cart.map(c =>
+                    `<div>${c.nama} (${c.varian})<br>${c.qty} x ${c.harga.toLocaleString('id-ID')} = ${(c.qty * c.harga).toLocaleString('id-ID')}</div>`
+                ).join('');
+                document.getElementById('struk-total').innerText = formatRp(total);
+                document.getElementById('struk-metode-label').innerText = 'BAYAR (' + currentMetode + ')';
+                document.getElementById('struk-bayar').innerText = formatRp(bayar);
+                document.getElementById('struk-kembali').innerText = formatRp(kembalian);
+
+                window.print();
+
+                cart = [];
+                document.getElementById('input-bayar').value = '';
+                renderCart();
+            } else {
+                alert('Gagal menyimpan transaksi.');
+            }
+        }
+
+        async function loadLaporan() {
+            const res = await fetch('/api/transaksi', { headers: { 'X-Pin-Kasir': pinKasir } });
+            if (!res.ok) return;
+            transaksiList = await res.json();
+
+            let omzet = 0;
+            const tbody = document.getElementById('laporan-tbody');
+            tbody.innerHTML = transaksiList.map(t => {
+                omzet += t.total;
+                const items = JSON.parse(t.detail_json);
+                const ringkas = items.map(i => `${i.nama} (${i.varian}) x${i.qty}`).join(', ');
+                return `
+                    <tr>
+                        <td class="p-3 font-mono text-xs">#${t.id}</td>
+                        <td class="p-3 text-xs text-stone-500">${t.waktu}</td>
+                        <td class="p-3">${ringkas}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded text-xs bg-stone-200 font-semibold">${t.metode_bayar}</span></td>
+                        <td class="p-3 text-right font-bold">${formatRp(t.total)}</td>
+                    </tr>
+                `;
+            }).join('');
+            document.getElementById('laporan-omzet').innerText = formatRp(omzet);
+        }
+
+        function exportCSV() {
+            if (transaksiList.length === 0) return alert('Belum ada data transaksi.');
+            let csv = 'ID,Waktu,Detail,Metode,Total,Bayar,Kembalian\n';
+            transaksiList.forEach(t => {
+                const items = JSON.parse(t.detail_json);
+                const ringkas = items.map(i => `${i.nama} (${i.varian}) x${i.qty}`).join('; ');
+                csv += `${t.id},"${t.waktu}","${ringkas}",${t.metode_bayar},${t.total},${t.bayar},${t.kembalian}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `laporan_kasir_jogan_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+        }
+
+        loadMenu();
+    </script>
+</body>
+</html>
