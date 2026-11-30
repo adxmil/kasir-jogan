@@ -2,7 +2,7 @@ use axum::{
     extract::{Path, State},
     http::\{HeaderMap, StatusCode},
     response::{Html, IntoResponse, Json},
-    routing::{delete, get, post},
+    routing::{delete, get},
     Router,
 };
 use rust_embed::RustEmbed;
@@ -26,6 +26,7 @@ struct MenuItem {
     nama: String,
     kategori: String,
     harga: i64,
+    hpp: i64,
 }
 
 #[derive(Deserialize)]
@@ -33,6 +34,7 @@ struct CreateMenuRequest {
     nama: String,
     kategori: String,
     harga: i64,
+    hpp: i64,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -42,12 +44,14 @@ struct OrderItem {
     varian: String,
     qty: i64,
     harga: i64,
+    hpp: i64,
 }
 
 #[derive(Deserialize)]
 struct CreateOrderRequest {
     items: Vec<OrderItem>,
     total: i64,
+    total_hpp: i64,
     bayar: i64,
     kembalian: i64,
     metode_bayar: String,
@@ -65,6 +69,7 @@ struct TransaksiItem {
     waktu: String,
     detail_json: String,
     total: i64,
+    total_hpp: i64,
     bayar: i64,
     kembalian: i64,
     metode_bayar: String,
@@ -92,13 +97,15 @@ async fn main() {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             nama TEXT NOT NULL,
             kategori TEXT NOT NULL,
-            harga INTEGER NOT NULL
+            harga INTEGER NOT NULL,
+            hpp INTEGER NOT NULL DEFAULT 0
         );
         CREATE TABLE IF NOT EXISTS transaksi (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             waktu DATETIME DEFAULT (datetime('now', 'localtime')),
             detail_json TEXT NOT NULL,
             total INTEGER NOT NULL,
+            total_hpp INTEGER NOT NULL DEFAULT 0,
             bayar INTEGER NOT NULL,
             kembalian INTEGER NOT NULL,
             metode_bayar TEXT NOT NULL
@@ -116,21 +123,22 @@ async fn main() {
 
     if count.0 == 0 {
         let initial_menus = vec![
-            ("Kopi Susu Gula Aren", "Kopi Susu", 18000),
-            ("Kopi Sanger", "Kopi Susu", 16000),
-            ("Manual Brew V60", "Manual Brew", 22000),
-            ("Vietnam Drip", "Manual Brew", 17000),
-            ("Americano", "Espresso Base", 15000),
-            ("Caffe Latte", "Espresso Base", 20000),
-            ("Matcha Latte", "Non-Kopi", 20000),
-            ("Donat Kentang Gula", "Snack", 8000),
+            ("Kopi Susu Gula Aren", "Kopi Susu", 18000, 7500),
+            ("Kopi Sanger", "Kopi Susu", 16000, 6500),
+            ("Manual Brew V60", "Manual Brew", 22000, 8000),
+            ("Vietnam Drip", "Manual Brew", 17000, 6000),
+            ("Americano", "Espresso Base", 15000, 5000),
+            ("Caffe Latte", "Espresso Base", 20000, 7500),
+            ("Matcha Latte", "Non-Kopi", 20000, 8500),
+            ("Donat Kentang Gula", "Snack", 8000, 3500),
         ];
 
-        for (nama, kategori, harga) in initial_menus {
-            sqlx::query("INSERT INTO menu (nama, kategori, harga) VALUES (?, ?, ?)")
+        for (nama, kategori, harga, hpp) in initial_menus {
+            sqlx::query("INSERT INTO menu (nama, kategori, harga, hpp) VALUES (?, ?, ?, ?)")
                 .bind(nama)
                 .bind(kategori)
                 .bind(harga)
+                .bind(hpp)
                 .execute(&pool)
                 .await
                 .unwrap();
@@ -176,10 +184,12 @@ async fn get_menu(
         return Err(StatusCode::UNAUTHORIZED);
     }
 
-    let items = sqlx::query_as::<_, MenuItem>("SELECT id, nama, kategori, harga FROM menu ORDER BY kategori, nama")
-        .fetch_all(&state.db)
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let items = sqlx::query_as::<_, MenuItem>(
+        "SELECT id, nama, kategori, harga, hpp FROM menu ORDER BY kategori, nama",
+    )
+    .fetch_all(&state.db)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(Json(items))
 }
@@ -193,10 +203,11 @@ async fn create_menu(
         return Err(StatusCode::UNAUTHORIZED);
     }
 
-    sqlx::query("INSERT INTO menu (nama, kategori, harga) VALUES (?, ?, ?)")
+    sqlx::query("INSERT INTO menu (nama, kategori, harga, hpp) VALUES (?, ?, ?, ?)")
         .bind(payload.nama)
         .bind(payload.kategori)
         .bind(payload.harga)
+        .bind(payload.hpp)
         .execute(&state.db)
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -231,7 +242,7 @@ async fn get_transaksi(
     }
 
     let rows = sqlx::query_as::<_, TransaksiItem>(
-        "SELECT id, waktu, detail_json, total, bayar, kembalian, metode_bayar FROM transaksi ORDER BY id DESC LIMIT 200",
+        "SELECT id, waktu, detail_json, total, total_hpp, bayar, kembalian, metode_bayar FROM transaksi ORDER BY id DESC LIMIT 200",
     )
     .fetch_all(&state.db)
     .await
@@ -253,10 +264,11 @@ async fn create_transaksi(
         serde_json::to_string(&payload.items).map_err(|_| StatusCode::BAD_REQUEST)?;
 
     let res = sqlx::query(
-        "INSERT INTO transaksi (detail_json, total, bayar, kembalian, metode_bayar) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO transaksi (detail_json, total, total_hpp, bayar, kembalian, metode_bayar) VALUES (?, ?, ?, ?, ?, ?)",
     )
     .bind(detail_json)
     .bind(payload.total)
+    .bind(payload.total_hpp)
     .bind(payload.bayar)
     .bind(payload.kembalian)
     .bind(payload.metode_bayar)
