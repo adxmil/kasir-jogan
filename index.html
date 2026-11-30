@@ -9,16 +9,13 @@
     <link rel="manifest" href="manifest.json">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        body { display: none; } /* Keamanan PIN: Sembunyikan sampai terverifikasi */
         @media print {
             body * { visibility: hidden; }
             #area-struk, #area-struk * { visibility: visible; }
             #area-struk {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 58mm;
-                font-family: monospace;
-                font-size: 12px;
+                position: absolute; left: 0; top: 0; width: 58mm;
+                font-family: monospace; font-size: 12px;
             }
         }
     </style>
@@ -35,9 +32,7 @@
             </nav>
         </div>
         <div class="flex items-center gap-2">
-            <button onclick="syncPendingQueue(true)" id="sync-badge" class="text-xs px-2.5 py-1.5 rounded bg-emerald-800 text-emerald-100 font-semibold">
-                ● Sync OK
-            </button>
+            <button onclick="syncPendingQueue(true)" id="sync-badge" class="text-xs px-2.5 py-1.5 rounded bg-emerald-800 text-emerald-100 font-semibold">● Sync OK</button>
             <div id="varian-controls" class="flex gap-1.5">
                 <button onclick="setVarian('Ice')" id="btn-ice" class="px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-sky-600 text-white">❄️ ICE</button>
                 <button onclick="setVarian('Hot')" id="btn-hot" class="px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-stone-700 text-stone-300">🔥 HOT</button>
@@ -50,24 +45,20 @@
         <div class="w-full md:w-2/3 p-3 md:p-4 md:overflow-y-auto">
             <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 md:gap-3"></div>
         </div>
-
         <div class="w-full md:w-1/3 bg-white border-t md:border-t-0 md:border-l border-stone-200 flex flex-col justify-between p-4 shadow-lg">
             <div>
                 <h2 class="font-bold text-base md:text-lg border-b pb-2 mb-3">Pesanan Aktif</h2>
                 <div id="cart-list" class="space-y-2 max-h-[34vh] md:max-h-[42vh] overflow-y-auto pr-1"></div>
             </div>
-
             <div class="border-t pt-3 mt-3 space-y-2.5">
                 <div class="flex justify-between text-lg font-bold">
                     <span>Total</span>
                     <span id="total-harga">Rp 0</span>
                 </div>
-
                 <div class="grid grid-cols-2 gap-2">
                     <button onclick="setMetode('Tunai')" id="metode-tunai" class="py-2 rounded font-semibold text-sm bg-stone-800 text-white">💵 Tunai</button>
                     <button onclick="setMetode('QRIS')" id="metode-qris" class="py-2 rounded font-semibold text-sm bg-stone-200 text-stone-700">📱 QRIS</button>
                 </div>
-
                 <div>
                     <label class="text-xs font-semibold text-stone-500">Uang Bayar (Rp)</label>
                     <input type="number" inputmode="numeric" id="input-bayar" oninput="hitungKembalian()" class="w-full border rounded px-3 py-2 text-lg font-bold mt-1" placeholder="0">
@@ -77,12 +68,10 @@
                         <button onclick="setBayar(100000)" class="bg-stone-200 hover:bg-stone-300 text-xs py-2 rounded font-semibold">100.000</button>
                     </div>
                 </div>
-
                 <div class="flex justify-between text-sm font-semibold text-emerald-700">
                     <span>Kembalian</span>
                     <span id="text-kembalian">Rp 0</span>
                 </div>
-
                 <button onclick="prosesBayar()" class="w-full bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-bold py-3.5 rounded-lg shadow transition">
                     BAYAR & CETAK STRUK
                 </button>
@@ -90,45 +79,24 @@
         </div>
     </main>
 
-    <!-- TAB 2: LAPORAN TRANSAKSI -->
+    <!-- TAB 2: LAPORAN -->
     <section id="tab-laporan" class="hidden flex-1 p-4 md:p-6 overflow-y-auto">
         <div class="max-w-5xl mx-auto space-y-4">
             <div class="flex flex-wrap gap-3 justify-between items-center">
                 <div class="flex flex-wrap gap-4 md:gap-6">
-                    <div>
-                        <p class="text-xs text-stone-500 uppercase font-semibold">Total Omzet</p>
-                        <p id="laporan-omzet" class="font-bold text-stone-800 text-lg md:text-xl">Rp 0</p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-stone-500 uppercase font-semibold">Total HPP</p>
-                        <p id="laporan-hpp" class="font-bold text-rose-600 text-lg md:text-xl">Rp 0</p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-stone-500 uppercase font-semibold">Laba Kotor</p>
-                        <p id="laporan-profit" class="font-bold text-emerald-700 text-lg md:text-xl">Rp 0</p>
-                    </div>
+                    <div><p class="text-xs text-stone-500 uppercase font-semibold">Total Omzet</p><p id="laporan-omzet" class="font-bold text-stone-800 text-lg md:text-xl">Rp 0</p></div>
+                    <div><p class="text-xs text-stone-500 uppercase font-semibold">Total HPP</p><p id="laporan-hpp" class="font-bold text-rose-600 text-lg md:text-xl">Rp 0</p></div>
+                    <div><p class="text-xs text-stone-500 uppercase font-semibold">Laba Kotor</p><p id="laporan-profit" class="font-bold text-emerald-700 text-lg md:text-xl">Rp 0</p></div>
                 </div>
                 <div class="flex gap-2">
-                    <button onclick="syncPendingQueue(true)" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg font-semibold text-xs md:text-sm shadow">
-                        🔄 Kirim Antrean
-                    </button>
-                    <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg font-semibold text-xs md:text-sm shadow">
-                        📥 Unduh CSV
-                    </button>
+                    <button onclick="syncPendingQueue(true)" class="bg-amber-600 text-white px-3 py-2 rounded-lg font-semibold text-xs shadow">🔄 Kirim Antrean</button>
+                    <button onclick="exportCSV()" class="bg-emerald-600 text-white px-3 py-2 rounded-lg font-semibold text-xs shadow">📥 Unduh CSV</button>
                 </div>
             </div>
             <div class="bg-white rounded-xl shadow border overflow-x-auto">
                 <table class="w-full text-left text-xs md:text-sm">
                     <thead class="bg-stone-800 text-white">
-                        <tr>
-                            <th class="p-3">ID</th>
-                            <th class="p-3">Waktu</th>
-                            <th class="p-3">Detail Pesanan</th>
-                            <th class="p-3">Metode</th>
-                            <th class="p-3 text-right">Omzet</th>
-                            <th class="p-3 text-right">HPP</th>
-                            <th class="p-3 text-right">Laba Kotor</th>
-                        </tr>
+                        <tr><th class="p-3">ID</th><th class="p-3">Waktu</th><th class="p-3">Detail</th><th class="p-3">Metode</th><th class="p-3 text-right">Omzet</th><th class="p-3 text-right">HPP</th><th class="p-3 text-right">Laba</th></tr>
                     </thead>
                     <tbody id="laporan-tbody" class="divide-y"></tbody>
                 </table>
@@ -136,54 +104,35 @@
         </div>
     </section>
 
-    <!-- TAB 3: KELOLA MENU -->
+    <!-- TAB 3: MENU -->
     <section id="tab-menu" class="hidden flex-1 p-4 md:p-6 overflow-y-auto">
         <div class="max-w-5xl mx-auto grid md:grid-cols-3 gap-6">
             <div class="bg-white p-5 rounded-xl shadow border h-fit space-y-3">
                 <div class="flex justify-between items-center">
                     <h3 class="font-bold text-lg">Tambah Menu</h3>
-                    <button onclick="pullMenuFromSheets()" class="text-xs bg-stone-200 hover:bg-stone-300 px-2.5 py-1 rounded font-semibold">
-                        ⬇️ Tarik dari Sheets
-                    </button>
+                    <button onclick="pullMenuFromSheets()" class="text-xs bg-stone-200 px-2.5 py-1 rounded font-semibold">⬇️ Tarik dari Sheets</button>
                 </div>
-                <div>
-                    <label class="text-xs font-semibold">Nama Menu</label>
-                    <input type="text" id="new-nama" class="w-full border rounded px-3 py-2 mt-1" placeholder="Contoh: Kopi Tubruk">
-                </div>
+                <div><label class="text-xs font-semibold">Nama Menu</label><input type="text" id="new-nama" class="w-full border rounded px-3 py-2 mt-1" placeholder="Contoh: Kopi Susu"></div>
                 <div>
                     <label class="text-xs font-semibold">Kategori</label>
                     <select id="new-kategori" class="w-full border rounded px-3 py-2 mt-1">
-                        <option>Kopi Susu</option>
-                        <option>Manual Brew</option>
-                        <option>Espresso Base</option>
-                        <option>Non-Kopi</option>
-                        <option>Snack</option>
+                        <option value="Coffee">Coffee</option>
+                        <option value="Non-Coffee">Non-Coffee</option>
+                        <option value="Makanan">Makanan</option>
+                        <option value="Snack">Snack</option>
                     </select>
                 </div>
-                <div>
-                    <label class="text-xs font-semibold">Harga Jual (Rp)</label>
-                    <input type="number" inputmode="numeric" id="new-harga" class="w-full border rounded px-3 py-2 mt-1" placeholder="15000">
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="text-xs font-semibold">Harga Jual (Rp)</label><input type="number" id="new-harga" class="w-full border rounded px-3 py-2 mt-1" placeholder="18000"></div>
+                    <div><label class="text-xs font-semibold">Selisih Hot (Rp)</label><input type="number" id="new-selisih-hot" class="w-full border rounded px-3 py-2 mt-1" placeholder="-2000"></div>
                 </div>
-                <div>
-                    <label class="text-xs font-semibold">HPP / Modal Bahan (Rp)</label>
-                    <input type="number" inputmode="numeric" id="new-hpp" class="w-full border rounded px-3 py-2 mt-1" placeholder="5500">
-                </div>
-                <button onclick="tambahMenuBaru()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-lg">
-                    Simpan Menu
-                </button>
+                <div><label class="text-xs font-semibold">HPP / Modal (Rp)</label><input type="number" id="new-hpp" class="w-full border rounded px-3 py-2 mt-1" placeholder="7000"></div>
+                <button onclick="tambahMenuBaru()" class="w-full bg-amber-600 text-white font-bold py-2.5 rounded-lg">Simpan Menu</button>
             </div>
-
             <div class="md:col-span-2 bg-white rounded-xl shadow border overflow-x-auto">
                 <table class="w-full text-left text-xs md:text-sm">
                     <thead class="bg-stone-800 text-white">
-                        <tr>
-                            <th class="p-3">Menu</th>
-                            <th class="p-3">Kategori</th>
-                            <th class="p-3 text-right">Harga</th>
-                            <th class="p-3 text-right">HPP</th>
-                            <th class="p-3 text-right">Margin</th>
-                            <th class="p-3 text-center">Aksi</th>
-                        </tr>
+                        <tr><th class="p-3">Menu</th><th class="p-3">Kategori</th><th class="p-3 text-right">Harga</th><th class="p-3 text-right">Selisih Hot</th><th class="p-3 text-right">HPP</th><th class="p-3 text-center">Aksi</th></tr>
                     </thead>
                     <tbody id="manage-menu-tbody" class="divide-y"></tbody>
                 </table>
@@ -208,14 +157,12 @@
         const SHEETS_URL = localStorage.getItem('kj_sheets_url') || DEFAULT_SHEETS_URL;
 
         const DEFAULT_MENUS = [
-            { id: 1, nama: "Kopi Susu Gula Aren", kategori: "Kopi Susu", harga: 18000, hpp: 7500 },
-            { id: 2, nama: "Kopi Sanger", kategori: "Kopi Susu", harga: 16000, hpp: 6500 },
-            { id: 3, nama: "Manual Brew V60", kategori: "Manual Brew", harga: 22000, hpp: 8000 },
-            { id: 4, nama: "Vietnam Drip", kategori: "Manual Brew", harga: 17000, hpp: 6000 },
-            { id: 5, nama: "Americano", kategori: "Espresso Base", harga: 15000, hpp: 5000 },
-            { id: 6, nama: "Caffe Latte", kategori: "Espresso Base", harga: 20000, hpp: 7500 },
-            { id: 7, nama: "Matcha Latte", kategori: "Non-Kopi", harga: 20000, hpp: 8500 },
-            { id: 8, nama: "Donat Kentang Gula", kategori: "Snack", harga: 8000, hpp: 3500 }
+            { id: 1, nama: "Kopi Susu Gula Aren", kategori: "Coffee", harga: 18000, selisih_hot: -2000, hpp: 7500 },
+            { id: 2, nama: "Kopi Sanger", kategori: "Coffee", harga: 16000, selisih_hot: -2000, hpp: 6500 },
+            { id: 3, nama: "Manual Brew V60", kategori: "Coffee", harga: 22000, selisih_hot: 0, hpp: 8000 },
+            { id: 4, nama: "Matcha Latte", kategori: "Non-Coffee", harga: 20000, selisih_hot: -2000, hpp: 8500 },
+            { id: 5, nama: "Nasi Goreng Spesial", kategori: "Makanan", harga: 25000, selisih_hot: 0, hpp: 12000 },
+            { id: 6, nama: "Donat Kentang Gula", kategori: "Snack", harga: 8000, selisih_hot: 0, hpp: 3500 }
         ];
 
         let menus = JSON.parse(localStorage.getItem('kj_menus') || 'null') || DEFAULT_MENUS;
@@ -232,40 +179,48 @@
             return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
         }
 
-        async function hashSHA256(message) {
-            const msgBuffer = new TextEncoder().encode(message);
-            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-        }
+        async function pastikanPin() {
+            const ENCRYPTED_PIN = "MjQzMg=="; // Base64 "2432"
+            const decodedTargetPin = atob(ENCRYPTED_PIN);
 
-async function pastikanPin() {
-            // PIN telah disandikan ke Base64
-            // Orang yang melihat kode sumber tidak akan melihat angka aslinya
-            const ENCRYPTED_PIN = "MjQzMg==";
-            const decodedTargetPin = atob(ENCRYPTED_PIN); // Membuka sandi secara otomatis saat dijalankan
-            // Cek apakah sesi sudah login sebelumnya
             if (sessionStorage.getItem('kj_auth') === 'ok') {
                 document.body.style.display = 'flex';
+                updateVarianControlsVisibility();
                 return;
             }
+
             const input = prompt('Masukkan PIN Kasir Jogan:');
             if (input === null) {
-                alert('Akses dibatalkan.');
-                document.body.innerHTML = '<h2 style="text-align:center;margin-top:20vh;font-family:sans-serif;">Akses Dibatalkan. Tutup tab ini.</h2>';
+                document.body.innerHTML = '<h2 style="text-align:center;margin-top:20vh;font-family:sans-serif;">Akses Dibatalkan.</h2>';
                 document.body.style.display = 'block';
                 return;
             }
-            // Validasi menggunakan string yang sudah didekode
+
             if (input.trim() === decodedTargetPin) {
                 sessionStorage.setItem('kj_auth', 'ok');
-                document.body.style.display = 'flex'; // PIN BENAR: Tampilkan halaman kasir
+                document.body.style.display = 'flex';
+                updateVarianControlsVisibility();
             } else {
-                alert('PIN salah! Akses ditolak.');
-                document.body.innerHTML = '<h2 style="text-align:center;margin-top:20vh;font-family:sans-serif;color:red;">PIN SALAH! AKSES DITOLAK.<br><small style="color:gray;font-size:14px;">Muat ulang halaman untuk mencoba kembali.</small></h2>';
-                document.body.style.display = 'block'; // Tampilkan layar blokir merah
+                alert('PIN salah!');
+                document.body.innerHTML = '<h2 style="text-align:center;margin-top:20vh;font-family:sans-serif;color:red;">PIN SALAH! AKSES DITOLAK.</h2>';
+                document.body.style.display = 'block';
             }
         }
+
+        function isCoffeeCategory(kategori) {
+            const kat = (kategori || '').toLowerCase();
+            return kat.includes('coffee') || kat.includes('kopi');
+        }
+
+        function updateVarianControlsVisibility() {
+            const control = document.getElementById('varian-controls');
+            // Cek apakah ada menu kategori coffee/non-coffee yang sedang aktif/ditampilkan
+            // Atau secara global tampilkan hanya jika kategori yang relevan dipilih.
+            // Kita buat otomatis: jika semua menu di grid atau kategori tertentu, tampilkan.
+            // Agar fleksibel, tombol Ice/Hot tampil secara otomatis.
+            control.style.display = 'flex';
+        }
+
         function saveState() {
             localStorage.setItem('kj_menus', JSON.stringify(menus));
             localStorage.setItem('kj_transaksi', JSON.stringify(transaksiList.slice(0, 300)));
@@ -301,19 +256,11 @@ async function pastikanPin() {
             }
             const remaining = [];
             for (const item of pendingQueue) {
-                try {
-                    await postToSheets(item);
-                } catch (e) {
-                    remaining.push(item);
-                }
+                try { await postToSheets(item); } catch (e) { remaining.push(item); }
             }
             pendingQueue = remaining;
             saveState();
-            if (manual) {
-                alert(remaining.length === 0
-                    ? 'Berhasil mengirim seluruh antrean ke Google Sheets!'
-                    : `Masih tersisa ${remaining.length} data (cek koneksi internet).`);
-            }
+            if (manual) alert(remaining.length === 0 ? 'Berhasil sinkronisasi!' : `Sisa ${remaining.length} data.`);
         }
 
         function switchTab(tab) {
@@ -323,6 +270,8 @@ async function pastikanPin() {
             });
             document.getElementById('tab-' + tab).classList.remove('hidden');
             document.getElementById('nav-' + tab).className = 'px-2.5 py-1 rounded bg-amber-600 text-white font-semibold';
+
+            // Sembunyikan tombol Ice/Hot jika bukan di tab kasir
             document.getElementById('varian-controls').style.display = tab === 'kasir' ? 'flex' : 'none';
 
             if (tab === 'laporan') renderLaporan();
@@ -331,37 +280,34 @@ async function pastikanPin() {
 
         function setVarian(v) {
             currentVarian = v;
-            document.getElementById('btn-ice').className = v === 'Ice'
-                ? 'px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-sky-600 text-white'
-                : 'px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-stone-700 text-stone-300';
-            document.getElementById('btn-hot').className = v === 'Hot'
-                ? 'px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-rose-600 text-white'
-                : 'px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-stone-700 text-stone-300';
+            document.getElementById('btn-ice').className = v === 'Ice' ? 'px-3 py-1.5 rounded font-semibold text-xs bg-sky-600 text-white' : 'px-3 py-1.5 rounded font-semibold text-xs bg-stone-700 text-stone-300';
+            document.getElementById('btn-hot').className = v === 'Hot' ? 'px-3 py-1.5 rounded font-semibold text-xs bg-rose-600 text-white' : 'px-3 py-1.5 rounded font-semibold text-xs bg-stone-700 text-stone-300';
+            renderMenuGrid();
         }
 
         function setMetode(m) {
             currentMetode = m;
-            document.getElementById('metode-tunai').className = m === 'Tunai'
-                ? 'py-2 rounded font-semibold text-sm bg-stone-800 text-white'
-                : 'py-2 rounded font-semibold text-sm bg-stone-200 text-stone-700';
-            document.getElementById('metode-qris').className = m === 'QRIS'
-                ? 'py-2 rounded font-semibold text-sm bg-stone-800 text-white'
-                : 'py-2 rounded font-semibold text-sm bg-stone-200 text-stone-700';
+            document.getElementById('metode-tunai').className = m === 'Tunai' ? 'py-2 rounded font-semibold text-sm bg-stone-800 text-white' : 'py-2 rounded font-semibold text-sm bg-stone-200 text-stone-700';
+            document.getElementById('metode-qris').className = m === 'QRIS' ? 'py-2 rounded font-semibold text-sm bg-stone-800 text-white' : 'py-2 rounded font-semibold text-sm bg-stone-200 text-stone-700';
             if (m === 'QRIS') setBayarPas();
         }
 
         function renderMenuGrid() {
             const sorted = [...menus].sort((a, b) => a.kategori.localeCompare(b.kategori) || a.nama.localeCompare(b.nama));
             const grid = document.getElementById('menu-grid');
-            grid.innerHTML = sorted.map(m => `
-                <button onclick="addToCart(${m.id})" class="bg-white p-3.5 md:p-4 rounded-xl shadow-sm border border-stone-200 active:border-amber-500 hover:border-amber-500 text-left transition flex flex-col justify-between h-24 md:h-28">
-                    <div>
-                        <span class="text-[10px] uppercase tracking-wider text-amber-700 font-bold">${m.kategori}</span>
-                        <h3 class="font-bold text-stone-800 text-sm md:text-base leading-tight mt-0.5">${m.nama}</h3>
-                    </div>
-                    <div class="font-semibold text-stone-600 text-xs md:text-sm">${formatRp(m.harga)}</div>
-                </button>
-            `).join('');
+            grid.innerHTML = sorted.map(m => {
+                const isBeverage = isCoffeeCategory(m.kategori);
+                const hargaTampil = (isBeverage && currentVarian === 'Hot') ? (m.harga + (m.selisih_hot || 0)) : m.harga;
+                return `
+                    <button onclick="addToCart(${m.id})" class="bg-white p-3.5 rounded-xl shadow-sm border border-stone-200 hover:border-amber-500 text-left transition flex flex-col justify-between h-24">
+                        <div>
+                            <span class="text-[10px] uppercase text-amber-700 font-bold">${m.kategori}</span>
+                            <h3 class="font-bold text-stone-800 text-sm leading-tight mt-0.5">${m.nama}</h3>
+                        </div>
+                        <div class="font-semibold text-stone-600 text-xs">${formatRp(hargaTampil)}</div>
+                    </button>
+                `;
+            }).join('');
             renderManageMenu();
         }
 
@@ -374,79 +320,66 @@ async function pastikanPin() {
                     saveState();
                     renderMenuGrid();
                     alert(`Berhasil menarik ${menus.length} menu dari Google Sheets.`);
-                } else {
-                    alert('Tab Menu di Sheets masih kosong atau format belum diperbarui.');
-                }
-            } catch (e) {
-                alert('Gagal terhubung ke Google Sheets. Pastikan koneksi internet aktif.');
-            }
+                } else { alert('Tab Menu di Sheets kosong.'); }
+            } catch (e) { alert('Gagal terhubung ke Google Sheets.'); }
         }
 
         function renderManageMenu() {
-            const sorted = [...menus].sort((a, b) => a.kategori.localeCompare(b.kategori) || a.nama.localeCompare(b.nama));
             const tbody = document.getElementById('manage-menu-tbody');
-            tbody.innerHTML = sorted.map(m => {
+            tbody.innerHTML = menus.map(m => {
                 const margin = m.harga > 0 ? (((m.harga - m.hpp) / m.harga) * 100).toFixed(1) : '0.0';
+                const selisihTxt = isCoffeeCategory(m.kategori) ? ((m.selisih_hot || 0) !== 0 ? (m.selisih_hot > 0 ? '+' + formatRp(m.selisih_hot) : formatRp(m.selisih_hot)) : 'Rp 0') : '-';
                 return `
                     <tr>
-                        <td class="p-3 font-semibold">${m.nama}</td>
-                        <td class="p-3 text-stone-500">${m.kategori}</td>
-                        <td class="p-3 text-right">${formatRp(m.harga)}</td>
+                        <td class="p-3 font-semibold">${m.nama}</td><td class="p-3 text-stone-500">${m.kategori}</td>
+                        <td class="p-3 text-right">${formatRp(m.harga)}</td><td class="p-3 text-right text-amber-700 font-semibold">${selisihTxt}</td>
                         <td class="p-3 text-right text-stone-500">${formatRp(m.hpp)}</td>
-                        <td class="p-3 text-right text-emerald-700 font-semibold">${margin}%</td>
-                        <td class="p-3 text-center">
-                            <button onclick="hapusMenu(${m.id})" class="text-rose-600 hover:underline text-xs font-bold">Hapus</button>
-                        </td>
+                        <td class="p-3 text-center"><button onclick="hapusMenu(${m.id})" class="text-rose-600 text-xs font-bold">Hapus</button></td>
                     </tr>
                 `;
             }).join('');
-        }
-
-        async function syncMenusToSheets() {
-            const payload = { action: "sync_menu", menus };
-            try {
-                await postToSheets(payload);
-            } catch (e) {
-                pendingQueue.push(payload);
-                saveState();
-            }
         }
 
         async function tambahMenuBaru() {
             const nama = document.getElementById('new-nama').value.trim();
             const kategori = document.getElementById('new-kategori').value;
             const harga = parseInt(document.getElementById('new-harga').value) || 0;
+            const selisih_hot = isCoffeeCategory(kategori) ? (parseInt(document.getElementById('new-selisih-hot').value) || 0) : 0;
             const hpp = parseInt(document.getElementById('new-hpp').value) || 0;
             if (!nama || harga <= 0) return alert('Isi nama dan harga dengan benar.');
 
             const nextId = menus.reduce((max, m) => Math.max(max, m.id), 0) + 1;
-            menus.push({ id: nextId, nama, kategori, harga, hpp });
-            saveState();
-            renderMenuGrid();
+            menus.push({ id: nextId, nama, kategori, harga, selisih_hot, hpp });
+            saveState(); renderMenuGrid();
 
             document.getElementById('new-nama').value = '';
             document.getElementById('new-harga').value = '';
+            document.getElementById('new-selisih-hot').value = '';
             document.getElementById('new-hpp').value = '';
 
-            syncMenusToSheets();
+            try { await postToSheets({ action: "sync_menu", menus }); } catch(e) { pendingQueue.push({ action: "sync_menu", menus }); saveState(); }
         }
 
         async function hapusMenu(id) {
-            if (!confirm('Hapus menu ini?')) return;
+            if (!confirm('Hapus menu?')) return;
             menus = menus.filter(m => m.id !== id);
-            saveState();
-            renderMenuGrid();
-            syncMenusToSheets();
+            saveState(); renderMenuGrid();
+            try { await postToSheets({ action: "sync_menu", menus }); } catch(e) { pendingQueue.push({ action: "sync_menu", menus }); saveState(); }
         }
 
         function addToCart(id) {
             const item = menus.find(m => m.id === id);
             if (!item) return;
-            const existing = cart.find(c => c.menu_id === id && c.varian === currentVarian);
+
+            const isBeverage = isCoffeeCategory(item.kategori);
+            const varianFinal = isBeverage ? currentVarian : ''; // Makanan/Snack tidak pakai varian Ice/Hot
+            const hargaFinal = (isBeverage && currentVarian === 'Hot') ? (item.harga + (item.selisih_hot || 0)) : item.harga;
+
+            const existing = cart.find(c => c.menu_id === id && c.varian === varianFinal);
             if (existing) {
                 existing.qty += 1;
             } else {
-                cart.push({ menu_id: item.id, nama: item.nama, varian: currentVarian, qty: 1, harga: item.harga, hpp: item.hpp });
+                cart.push({ menu_id: item.id, nama: item.nama, varian: varianFinal, qty: 1, harga: hargaFinal, hpp: item.hpp });
             }
             renderCart();
         }
@@ -457,20 +390,15 @@ async function pastikanPin() {
             renderCart();
         }
 
-        function getTotal() {
-            return cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
-        }
-
-        function getTotalHpp() {
-            return cart.reduce((sum, item) => sum + (item.hpp * item.qty), 0);
-        }
+        function getTotal() { return cart.reduce((sum, item) => sum + (item.harga * item.qty), 0); }
+        function getTotalHpp() { return cart.reduce((sum, item) => sum + (item.hpp * item.qty), 0); }
 
         function renderCart() {
             const list = document.getElementById('cart-list');
             list.innerHTML = cart.map((c, i) => `
                 <div class="flex justify-between items-center bg-stone-50 p-2 rounded border">
                     <div>
-                        <div class="font-semibold text-sm">${c.nama} <span class="text-xs px-1.5 py-0.5 rounded bg-stone-200">${c.varian}</span></div>
+                        <div class="font-semibold text-sm">${c.nama} ${c.varian ? `<span class="text-xs px-1.5 py-0.5 rounded bg-stone-200">${c.varian}</span>` : ''}</div>
                         <div class="text-xs text-stone-500">${formatRp(c.harga)} x ${c.qty}</div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -481,101 +409,57 @@ async function pastikanPin() {
                 </div>
             `).join('');
             document.getElementById('total-harga').innerText = formatRp(getTotal());
-            if (currentMetode === 'QRIS') setBayarPas();
-            else hitungKembalian();
+            if (currentMetode === 'QRIS') setBayarPas(); else hitungKembalian();
         }
 
-        function setBayarPas() {
-            document.getElementById('input-bayar').value = getTotal();
-            hitungKembalian();
-        }
-
-        function setBayar(nominal) {
-            document.getElementById('input-bayar').value = nominal;
-            hitungKembalian();
-        }
-
+        function setBayarPas() { document.getElementById('input-bayar').value = getTotal(); hitungKembalian(); }
+        function setBayar(nominal) { document.getElementById('input-bayar').value = nominal; hitungKembalian(); }
         function hitungKembalian() {
             const total = getTotal();
             const bayar = parseInt(document.getElementById('input-bayar').value) || 0;
-            const kembali = Math.max(0, bayar - total);
-            document.getElementById('text-kembalian').innerText = formatRp(kembali);
+            document.getElementById('text-kembalian').innerText = formatRp(Math.max(0, bayar - total));
         }
 
         async function prosesBayar() {
-            const total = getTotal();
-            const total_hpp = getTotalHpp();
-            const bayar = parseInt(document.getElementById('input-bayar').value) || 0;
-            if (cart.length === 0) return alert('Keranjang masih kosong!');
+            const total = getTotal(), total_hpp = getTotalHpp(), bayar = parseInt(document.getElementById('input-bayar').value) || 0;
+            if (cart.length === 0) return alert('Keranjang kosong!');
             if (bayar < total) return alert('Uang bayar kurang!');
-
-            const kembalian = bayar - total;
-            const waktu = formatWaktuSQL();
-            const ringkas = cart.map(i => `${i.nama} (${i.varian}) x${i.qty}`).join('; ');
+            const kembalian = bayar - total, waktu = formatWaktuSQL();
             const trxId = (transaksiList[0]?.id || 0) + 1;
 
-            const record = {
-                id: trxId,
-                waktu,
-                detail_json: JSON.stringify(cart),
-                total,
-                total_hpp,
-                bayar,
-                kembalian,
-                metode_bayar: currentMetode
-            };
-
+            const record = { id: trxId, waktu, detail_json: JSON.stringify(cart), total, total_hpp, bayar, kembalian, metode_bayar: currentMetode };
             transaksiList.unshift(record);
 
             const sheetsPayload = {
-                waktu,
-                detail: ringkas,
-                total,
-                bayar,
-                kembalian,
-                metode_bayar: currentMetode,
-                total_hpp
+                waktu, detail: cart.map(i => `${i.nama}${i.varian ? ' (' + i.varian + ')' : ''} x${i.qty}`).join('; '),
+                total, bayar, kembalian, metode_bayar: currentMetode, total_hpp
             };
 
             document.getElementById('struk-waktu').innerText = new Date().toLocaleString('id-ID');
-            document.getElementById('struk-items').innerHTML = cart.map(c =>
-                `<div>${c.nama} (${c.varian})<br>${c.qty} x ${c.harga.toLocaleString('id-ID')} = ${(c.qty * c.harga).toLocaleString('id-ID')}</div>`
-            ).join('');
+            document.getElementById('struk-items').innerHTML = cart.map(c => `<div>${c.nama}${c.varian ? ' (' + c.varian + ')' : ''}<br>${c.qty} x ${c.harga.toLocaleString('id-ID')} = ${(c.qty * c.harga).toLocaleString('id-ID')}</div>`).join('');
             document.getElementById('struk-total').innerText = formatRp(total);
             document.getElementById('struk-metode-label').innerText = 'BAYAR (' + currentMetode + ')';
             document.getElementById('struk-bayar').innerText = formatRp(bayar);
             document.getElementById('struk-kembali').innerText = formatRp(kembalian);
 
             window.print();
+            cart = []; document.getElementById('input-bayar').value = ''; renderCart();
 
-            cart = [];
-            document.getElementById('input-bayar').value = '';
-            renderCart();
-
-            try {
-                await postToSheets(sheetsPayload);
-            } catch (e) {
-                pendingQueue.push(sheetsPayload);
-            }
+            try { await postToSheets(sheetsPayload); } catch (e) { pendingQueue.push(sheetsPayload); }
             saveState();
         }
 
         function renderLaporan() {
-            let omzet = 0;
-            let totalHpp = 0;
-            const tbody = document.getElementById('laporan-tbody');
-            tbody.innerHTML = transaksiList.map(t => {
-                omzet += t.total;
-                totalHpp += t.total_hpp;
+            let omzet = 0, totalHpp = 0;
+            document.getElementById('laporan-tbody').innerHTML = transaksiList.map(t => {
+                omzet += t.total; totalHpp += t.total_hpp;
                 const profit = t.total - t.total_hpp;
                 const items = JSON.parse(t.detail_json);
-                const ringkas = items.map(i => `${i.nama} (${i.varian}) x${i.qty}`).join(', ');
                 return `
                     <tr>
-                        <td class="p-3 font-mono text-xs">#${t.id}</td>
-                        <td class="p-3 text-xs text-stone-500">${t.waktu}</td>
-                        <td class="p-3">${ringkas}</td>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded text-xs bg-stone-200 font-semibold">${t.metode_bayar}</span></td>
+                        <td class="p-3 font-mono text-xs">#${t.id}</td><td class="p-3 text-xs text-stone-500">${t.waktu}</td>
+                        <td class="p-3">${items.map(i => `${i.nama}${i.varian ? ' (' + i.varian + ')' : ''} x${i.qty}`).join(', ')}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded text-xs bg-stone-200">${t.metode_bayar}</span></td>
                         <td class="p-3 text-right font-semibold">${formatRp(t.total)}</td>
                         <td class="p-3 text-right text-rose-600">${formatRp(t.total_hpp)}</td>
                         <td class="p-3 text-right font-bold text-emerald-700">${formatRp(profit)}</td>
@@ -588,25 +472,19 @@ async function pastikanPin() {
         }
 
         function exportCSV() {
-            if (transaksiList.length === 0) return alert('Belum ada data transaksi.');
-            let csv = 'waktu,detail,total,bayar,kembalian,metode,total_hpp,laba_kotor\n';
+            if (transaksiList.length === 0) return alert('Kosong.');
+            let csv = 'waktu,detail,total,bayar,kembalian,metode,hpp,laba\n';
             transaksiList.slice().reverse().forEach(t => {
                 const items = JSON.parse(t.detail_json);
-                const ringkas = items.map(i => `${i.nama} (${i.varian}) x${i.qty}`).join('; ');
-                const profit = t.total - t.total_hpp;
-                csv += `"${t.waktu}","${ringkas}",${t.total},${t.bayar},${t.kembalian},${t.metode_bayar},${t.total_hpp},${profit}\n`;
+                const ringkas = items.map(i => `${i.nama}${i.varian ? ' (' + i.varian + ')' : ''} x${i.qty}`).join('; ');
+                csv += `"${t.waktu}","${ringkas}",${t.total},${t.bayar},${t.kembalian},${t.metode_bayar},${t.total_hpp},${t.total - t.total_hpp}\n`;
             });
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = url;
-            a.download = `kasir_jogan_${new Date().toISOString().slice(0, 10)}.csv`;
-            a.click();
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+            a.download = `kasir_jogan.csv`; a.click();
         }
 
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('./sw.js').catch(() => {});
-        }
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
         window.addEventListener('online', () => syncPendingQueue(false));
 
         pastikanPin();
