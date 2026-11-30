@@ -89,6 +89,7 @@
                     <div><p class="text-xs text-stone-500 uppercase font-semibold">Laba Kotor</p><p id="laporan-profit" class="font-bold text-emerald-700 text-lg md:text-xl">Rp 0</p></div>
                 </div>
                 <div class="flex gap-2">
+                    <button onclick="pullTransaksiFromSheets()" class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-2 rounded-lg font-semibold text-xs shadow">📥 Tarik Laporan</button>
                     <button onclick="syncPendingQueue(true)" class="bg-amber-600 text-white px-3 py-2 rounded-lg font-semibold text-xs shadow">🔄 Kirim Antrean</button>
                     <button onclick="exportCSV()" class="bg-emerald-600 text-white px-3 py-2 rounded-lg font-semibold text-xs shadow">📥 Unduh CSV</button>
                 </div>
@@ -214,10 +215,6 @@
 
         function updateVarianControlsVisibility() {
             const control = document.getElementById('varian-controls');
-            // Cek apakah ada menu kategori coffee/non-coffee yang sedang aktif/ditampilkan
-            // Atau secara global tampilkan hanya jika kategori yang relevan dipilih.
-            // Kita buat otomatis: jika semua menu di grid atau kategori tertentu, tampilkan.
-            // Agar fleksibel, tombol Ice/Hot tampil secara otomatis.
             control.style.display = 'flex';
         }
 
@@ -271,7 +268,6 @@
             document.getElementById('tab-' + tab).classList.remove('hidden');
             document.getElementById('nav-' + tab).className = 'px-2.5 py-1 rounded bg-amber-600 text-white font-semibold';
 
-            // Sembunyikan tombol Ice/Hot jika bukan di tab kasir
             document.getElementById('varian-controls').style.display = tab === 'kasir' ? 'flex' : 'none';
 
             if (tab === 'laporan') renderLaporan();
@@ -324,6 +320,32 @@
             } catch (e) { alert('Gagal terhubung ke Google Sheets.'); }
         }
 
+        async function pullTransaksiFromSheets() {
+            try {
+                const res = await fetch(SHEETS_URL + "?action=transaksi");
+                const data = await res.json();
+                if (Array.isArray(data.transaksi) && data.transaksi.length > 0) {
+                    transaksiList = data.transaksi.reverse().map(t => ({
+                        id: t.id,
+                        waktu: t.waktu,
+                        detail_json: JSON.stringify([{ nama: t.detail, varian: '', qty: 1, harga: t.total, hpp: t.total_hpp }]),
+                        total: t.total,
+                        total_hpp: t.total_hpp,
+                        bayar: t.bayar,
+                        kembalian: t.kembalian,
+                        metode_bayar: t.metode_bayar
+                    }));
+                    saveState();
+                    renderLaporan();
+                    alert(`Berhasil menarik ${transaksiList.length} riwayat transaksi dari Google Sheets.`);
+                } else {
+                    alert('Belum ada data transaksi di Sheets.');
+                }
+            } catch (e) {
+                alert('Gagal menarik laporan dari Google Sheets.');
+            }
+        }
+
         function renderManageMenu() {
             const tbody = document.getElementById('manage-menu-tbody');
             tbody.innerHTML = menus.map(m => {
@@ -372,7 +394,7 @@
             if (!item) return;
 
             const isBeverage = isCoffeeCategory(item.kategori);
-            const varianFinal = isBeverage ? currentVarian : ''; // Makanan/Snack tidak pakai varian Ice/Hot
+            const varianFinal = isBeverage ? currentVarian : '';
             const hargaFinal = (isBeverage && currentVarian === 'Hot') ? (item.harga + (item.selisih_hot || 0)) : item.harga;
 
             const existing = cart.find(c => c.menu_id === id && c.varian === varianFinal);
@@ -487,10 +509,49 @@
         if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
         window.addEventListener('online', () => syncPendingQueue(false));
 
-        pastikanPin();
-        renderMenuGrid();
-        updateSyncBadge();
-        syncPendingQueue(false);
+        // Fungsi inisialisasi awal dengan Auto-Pull Menu dan Auto-Pull Laporan via GET saat Startup
+        async function initApp() {
+            await pastikanPin();
+            updateSyncBadge();
+            syncPendingQueue(false);
+
+            // 1. Otomatis tarik menu terbaru dari Google Sheets
+            try {
+                const res = await fetch(SHEETS_URL);
+                const data = await res.json();
+                if (Array.isArray(data.menus) && data.menus.length > 0) {
+                    menus = data.menus;
+                    saveState();
+                }
+            } catch (e) {
+                console.log("Menggunakan menu lokal (offline mode).");
+            }
+            renderMenuGrid();
+
+            // 2. Otomatis tarik rekap transaksi/laporan dari Google Sheets via GET
+            try {
+                const resTrx = await fetch(SHEETS_URL + "?action=transaksi");
+                const dataTrx = await resTrx.json();
+                if (Array.isArray(dataTrx.transaksi) && dataTrx.transaksi.length > 0) {
+                    transaksiList = dataTrx.transaksi.reverse().map(t => ({
+                        id: t.id,
+                        waktu: t.waktu,
+                        detail_json: JSON.stringify([{ nama: t.detail, varian: '', qty: 1, harga: t.total, hpp: t.total_hpp }]),
+                        total: t.total,
+                        total_hpp: t.total_hpp,
+                        bayar: t.bayar,
+                        kembalian: t.kembalian,
+                        metode_bayar: t.metode_bayar
+                    }));
+                    saveState();
+                    renderLaporan();
+                }
+            } catch (e) {
+                console.log("Gagal memuat laporan otomatis (offline mode).");
+            }
+        }
+
+        initApp();
     </script>
 </body>
 </html>
