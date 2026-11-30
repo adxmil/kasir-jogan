@@ -239,27 +239,25 @@
             return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
         }
 
-        async function pastikanPin() {
-            // PIN asli yang bersih dari spasi
-            const TARGET_PIN = "2432";
-
+async function pastikanPin() {
+            // PIN telah disandikan ke Base64
+            // Orang yang melihat kode sumber tidak akan melihat angka aslinya
+            const ENCRYPTED_PIN = "MjQzMg==";
+            const decodedTargetPin = atob(ENCRYPTED_PIN); // Membuka sandi secara otomatis saat dijalankan
             // Cek apakah sesi sudah login sebelumnya
             if (sessionStorage.getItem('kj_auth') === 'ok') {
                 document.body.style.display = 'flex';
                 return;
             }
-
             const input = prompt('Masukkan PIN Kasir Jogan:');
-
             if (input === null) {
                 alert('Akses dibatalkan.');
                 document.body.innerHTML = '<h2 style="text-align:center;margin-top:20vh;font-family:sans-serif;">Akses Dibatalkan. Tutup tab ini.</h2>';
                 document.body.style.display = 'block';
                 return;
             }
-
-            // .trim() membersihkan spasi tidak sengaja yang sering ikut tersalin saat mengetik
-            if (input.trim() === TARGET_PIN) {
+            // Validasi menggunakan string yang sudah didekode
+            if (input.trim() === decodedTargetPin) {
                 sessionStorage.setItem('kj_auth', 'ok');
                 document.body.style.display = 'flex'; // PIN BENAR: Tampilkan halaman kasir
             } else {
@@ -268,7 +266,6 @@
                 document.body.style.display = 'block'; // Tampilkan layar blokir merah
             }
         }
-
         function saveState() {
             localStorage.setItem('kj_menus', JSON.stringify(menus));
             localStorage.setItem('kj_transaksi', JSON.stringify(transaksiList.slice(0, 300)));
