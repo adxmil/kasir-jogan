@@ -17,7 +17,7 @@
    - Sistem antrean pintar (*Pending Queue*) di `localStorage` untuk mengamankan data transaksi saat internet terputus.
 
 ## 🔒 Keamanan & Kontrol Akses (Security Updates)
-- **Autentikasi PIN Kasir Terpusat:** Mengamankan halaman kasir dari akses tidak berwenang menggunakan PIN 4-digit (`2432`).
+- **Autentikasi PIN Kasir Terpusat:** Mengamankan halaman kasir dari akses tidak berwenang menggunakan PIN 4-digit.
 - **Validasi Ketat & Anti-Bypass:** Halaman kasir disembunyikan secara mutlak (`display: none`) saat pertama kali dimuat dan hanya terbuka jika PIN yang dimasukkan benar.
 - **Perlindungan Sesi:** Menggunakan `sessionStorage` agar kasir tidak perlu memasukkan ulang PIN secara terus-menerus selama sesi aktif.
 
