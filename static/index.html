@@ -2,8 +2,11 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1c1917">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Kasir Jogan — POS Kedai Kopi</title>
+    <link rel="manifest" href="manifest.json">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @media print {
@@ -20,53 +23,58 @@
         }
     </style>
 </head>
-<body class="bg-stone-100 text-stone-800 h-screen flex flex-col overflow-hidden">
+<body class="bg-stone-100 text-stone-800 min-h-screen md:h-screen flex flex-col md:overflow-hidden">
 
-    <header class="bg-stone-900 text-amber-50 px-6 py-3 flex justify-between items-center shadow">
-        <div class="flex items-center gap-4">
-            <span class="text-xl font-bold tracking-wide">☕ KASIR JOGAN</span>
-            <nav class="flex gap-1 bg-stone-800 p-1 rounded-lg text-sm">
-                <button onclick="switchTab('kasir')" id="nav-kasir" class="px-3 py-1 rounded bg-amber-600 text-white font-semibold">Kasir</button>
-                <button onclick="switchTab('laporan')" id="nav-laporan" class="px-3 py-1 rounded text-stone-300 hover:text-white">Laporan</button>
-                <button onclick="switchTab('menu')" id="nav-menu" class="px-3 py-1 rounded text-stone-300 hover:text-white">Kelola Menu</button>
+    <header class="bg-stone-900 text-amber-50 px-3 md:px-6 py-2.5 flex flex-wrap gap-2 justify-between items-center shadow sticky top-0 z-20">
+        <div class="flex items-center gap-2 md:gap-4">
+            <span class="text-base md:text-xl font-bold tracking-wide">☕ KASIR JOGAN</span>
+            <nav class="flex gap-1 bg-stone-800 p-1 rounded-lg text-xs md:text-sm">
+                <button onclick="switchTab('kasir')" id="nav-kasir" class="px-2.5 py-1 rounded bg-amber-600 text-white font-semibold">Kasir</button>
+                <button onclick="switchTab('laporan')" id="nav-laporan" class="px-2.5 py-1 rounded text-stone-300 hover:text-white">Laporan</button>
+                <button onclick="switchTab('menu')" id="nav-menu" class="px-2.5 py-1 rounded text-stone-300 hover:text-white">Menu</button>
             </nav>
         </div>
-        <div id="varian-controls" class="flex gap-2">
-            <button onclick="setVarian('Ice')" id="btn-ice" class="px-4 py-1.5 rounded font-semibold bg-sky-600 text-white">❄️ ICE</button>
-            <button onclick="setVarian('Hot')" id="btn-hot" class="px-4 py-1.5 rounded font-semibold bg-stone-700 text-stone-300">🔥 HOT</button>
+        <div class="flex items-center gap-2">
+            <button onclick="syncPendingQueue(true)" id="sync-badge" class="text-xs px-2.5 py-1.5 rounded bg-emerald-800 text-emerald-100 font-semibold">
+                ● Sync OK
+            </button>
+            <div id="varian-controls" class="flex gap-1.5">
+                <button onclick="setVarian('Ice')" id="btn-ice" class="px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-sky-600 text-white">❄️ ICE</button>
+                <button onclick="setVarian('Hot')" id="btn-hot" class="px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-stone-700 text-stone-300">🔥 HOT</button>
+            </div>
         </div>
     </header>
 
     <!-- TAB 1: KASIR -->
-    <main id="tab-kasir" class="flex-1 flex overflow-hidden">
-        <div class="w-2/3 p-4 overflow-y-auto">
-            <div id="menu-grid" class="grid grid-cols-2 md:grid-cols-3 gap-3"></div>
+    <main id="tab-kasir" class="flex-1 flex flex-col md:flex-row md:overflow-hidden">
+        <div class="w-full md:w-2/3 p-3 md:p-4 md:overflow-y-auto">
+            <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 md:gap-3"></div>
         </div>
 
-        <div class="w-1/3 bg-white border-l border-stone-200 flex flex-col justify-between p-4 shadow-lg">
+        <div class="w-full md:w-1/3 bg-white border-t md:border-t-0 md:border-l border-stone-200 flex flex-col justify-between p-4 shadow-lg">
             <div>
-                <h2 class="font-bold text-lg border-b pb-2 mb-3">Pesanan Aktif</h2>
-                <div id="cart-list" class="space-y-2 max-h-[42vh] overflow-y-auto pr-1"></div>
+                <h2 class="font-bold text-base md:text-lg border-b pb-2 mb-3">Pesanan Aktif</h2>
+                <div id="cart-list" class="space-y-2 max-h-[34vh] md:max-h-[42vh] overflow-y-auto pr-1"></div>
             </div>
 
-            <div class="border-t pt-3 space-y-2.5">
+            <div class="border-t pt-3 mt-3 space-y-2.5">
                 <div class="flex justify-between text-lg font-bold">
                     <span>Total</span>
                     <span id="total-harga">Rp 0</span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
-                    <button onclick="setMetode('Tunai')" id="metode-tunai" class="py-1.5 rounded font-semibold text-sm bg-stone-800 text-white">💵 Tunai</button>
-                    <button onclick="setMetode('QRIS')" id="metode-qris" class="py-1.5 rounded font-semibold text-sm bg-stone-200 text-stone-700">📱 QRIS</button>
+                    <button onclick="setMetode('Tunai')" id="metode-tunai" class="py-2 rounded font-semibold text-sm bg-stone-800 text-white">💵 Tunai</button>
+                    <button onclick="setMetode('QRIS')" id="metode-qris" class="py-2 rounded font-semibold text-sm bg-stone-200 text-stone-700">📱 QRIS</button>
                 </div>
 
                 <div>
                     <label class="text-xs font-semibold text-stone-500">Uang Bayar (Rp)</label>
-                    <input type="number" id="input-bayar" oninput="hitungKembalian()" class="w-full border rounded px-3 py-2 text-lg font-bold mt-1" placeholder="0">
+                    <input type="number" inputmode="numeric" id="input-bayar" oninput="hitungKembalian()" class="w-full border rounded px-3 py-2 text-lg font-bold mt-1" placeholder="0">
                     <div class="grid grid-cols-3 gap-1.5 mt-1.5">
-                        <button onclick="setBayarPas()" class="bg-stone-200 hover:bg-stone-300 text-xs py-1.5 rounded font-semibold">Uang Pas</button>
-                        <button onclick="setBayar(50000)" class="bg-stone-200 hover:bg-stone-300 text-xs py-1.5 rounded font-semibold">50.000</button>
-                        <button onclick="setBayar(100000)" class="bg-stone-200 hover:bg-stone-300 text-xs py-1.5 rounded font-semibold">100.000</button>
+                        <button onclick="setBayarPas()" class="bg-stone-200 hover:bg-stone-300 text-xs py-2 rounded font-semibold">Uang Pas</button>
+                        <button onclick="setBayar(50000)" class="bg-stone-200 hover:bg-stone-300 text-xs py-2 rounded font-semibold">50.000</button>
+                        <button onclick="setBayar(100000)" class="bg-stone-200 hover:bg-stone-300 text-xs py-2 rounded font-semibold">100.000</button>
                     </div>
                 </div>
 
@@ -75,7 +83,7 @@
                     <span id="text-kembalian">Rp 0</span>
                 </div>
 
-                <button onclick="prosesBayar()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-lg shadow transition">
+                <button onclick="prosesBayar()" class="w-full bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-bold py-3.5 rounded-lg shadow transition">
                     BAYAR & CETAK STRUK
                 </button>
             </div>
@@ -83,29 +91,34 @@
     </main>
 
     <!-- TAB 2: LAPORAN TRANSAKSI -->
-    <section id="tab-laporan" class="hidden flex-1 p-6 overflow-y-auto">
+    <section id="tab-laporan" class="hidden flex-1 p-4 md:p-6 overflow-y-auto">
         <div class="max-w-5xl mx-auto space-y-4">
-            <div class="flex justify-between items-center">
-                <div class="flex gap-6">
+            <div class="flex flex-wrap gap-3 justify-between items-center">
+                <div class="flex flex-wrap gap-4 md:gap-6">
                     <div>
                         <p class="text-xs text-stone-500 uppercase font-semibold">Total Omzet</p>
-                        <p id="laporan-omzet" class="font-bold text-stone-800 text-xl">Rp 0</p>
+                        <p id="laporan-omzet" class="font-bold text-stone-800 text-lg md:text-xl">Rp 0</p>
                     </div>
                     <div>
                         <p class="text-xs text-stone-500 uppercase font-semibold">Total HPP</p>
-                        <p id="laporan-hpp" class="font-bold text-rose-600 text-xl">Rp 0</p>
+                        <p id="laporan-hpp" class="font-bold text-rose-600 text-lg md:text-xl">Rp 0</p>
                     </div>
                     <div>
                         <p class="text-xs text-stone-500 uppercase font-semibold">Laba Kotor</p>
-                        <p id="laporan-profit" class="font-bold text-emerald-700 text-xl">Rp 0</p>
+                        <p id="laporan-profit" class="font-bold text-emerald-700 text-lg md:text-xl">Rp 0</p>
                     </div>
                 </div>
-                <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-semibold text-sm shadow">
-                    📥 Unduh CSV (Untuk Sheets)
-                </button>
+                <div class="flex gap-2">
+                    <button onclick="syncPendingQueue(true)" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg font-semibold text-xs md:text-sm shadow">
+                        🔄 Kirim Antrean
+                    </button>
+                    <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg font-semibold text-xs md:text-sm shadow">
+                        📥 Unduh CSV
+                    </button>
+                </div>
             </div>
-            <div class="bg-white rounded-xl shadow border overflow-hidden">
-                <table class="w-full text-left text-sm">
+            <div class="bg-white rounded-xl shadow border overflow-x-auto">
+                <table class="w-full text-left text-xs md:text-sm">
                     <thead class="bg-stone-800 text-white">
                         <tr>
                             <th class="p-3">ID</th>
@@ -124,10 +137,15 @@
     </section>
 
     <!-- TAB 3: KELOLA MENU -->
-    <section id="tab-menu" class="hidden flex-1 p-6 overflow-y-auto">
+    <section id="tab-menu" class="hidden flex-1 p-4 md:p-6 overflow-y-auto">
         <div class="max-w-5xl mx-auto grid md:grid-cols-3 gap-6">
             <div class="bg-white p-5 rounded-xl shadow border h-fit space-y-3">
-                <h3 class="font-bold text-lg">Tambah Menu Baru</h3>
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-lg">Tambah Menu</h3>
+                    <button onclick="pullMenuFromSheets()" class="text-xs bg-stone-200 hover:bg-stone-300 px-2.5 py-1 rounded font-semibold">
+                        ⬇️ Tarik dari Sheets
+                    </button>
+                </div>
                 <div>
                     <label class="text-xs font-semibold">Nama Menu</label>
                     <input type="text" id="new-nama" class="w-full border rounded px-3 py-2 mt-1" placeholder="Contoh: Kopi Tubruk">
@@ -144,19 +162,19 @@
                 </div>
                 <div>
                     <label class="text-xs font-semibold">Harga Jual (Rp)</label>
-                    <input type="number" id="new-harga" class="w-full border rounded px-3 py-2 mt-1" placeholder="15000">
+                    <input type="number" inputmode="numeric" id="new-harga" class="w-full border rounded px-3 py-2 mt-1" placeholder="15000">
                 </div>
                 <div>
                     <label class="text-xs font-semibold">HPP / Modal Bahan (Rp)</label>
-                    <input type="number" id="new-hpp" class="w-full border rounded px-3 py-2 mt-1" placeholder="5500">
+                    <input type="number" inputmode="numeric" id="new-hpp" class="w-full border rounded px-3 py-2 mt-1" placeholder="5500">
                 </div>
-                <button onclick="tambahMenuBaru()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 rounded-lg">
+                <button onclick="tambahMenuBaru()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-lg">
                     Simpan Menu
                 </button>
             </div>
 
-            <div class="md:col-span-2 bg-white rounded-xl shadow border overflow-hidden">
-                <table class="w-full text-left text-sm">
+            <div class="md:col-span-2 bg-white rounded-xl shadow border overflow-x-auto">
+                <table class="w-full text-left text-xs md:text-sm">
                     <thead class="bg-stone-800 text-white">
                         <tr>
                             <th class="p-3">Menu</th>
@@ -186,82 +204,166 @@
     </div>
 
     <script>
-        let menus = [];
+        const DEFAULT_SHEETS_URL = "https://script.google.com/macros/s/AKfycbzuvleh6Cq2tnhX7DrDjBqm5jPWjWG_X9FUnZdF7gMuihgZELeIwmt1Vuq_0iQ5vYyD/exec"\;
+        const SHEETS_URL = localStorage.getItem('kj_sheets_url') || DEFAULT_SHEETS_URL;
+        const DEFAULT_PIN = "123456";
+
+        const DEFAULT_MENUS = [
+            { id: 1, nama: "Kopi Susu Gula Aren", kategori: "Kopi Susu", harga: 18000, hpp: 7500 },
+            { id: 2, nama: "Kopi Sanger", kategori: "Kopi Susu", harga: 16000, hpp: 6500 },
+            { id: 3, nama: "Manual Brew V60", kategori: "Manual Brew", harga: 22000, hpp: 8000 },
+            { id: 4, nama: "Vietnam Drip", kategori: "Manual Brew", harga: 17000, hpp: 6000 },
+            { id: 5, nama: "Americano", kategori: "Espresso Base", harga: 15000, hpp: 5000 },
+            { id: 6, nama: "Caffe Latte", kategori: "Espresso Base", harga: 20000, hpp: 7500 },
+            { id: 7, nama: "Matcha Latte", kategori: "Non-Kopi", harga: 20000, hpp: 8500 },
+            { id: 8, nama: "Donat Kentang Gula", kategori: "Snack", harga: 8000, hpp: 3500 }
+        ];
+
+        let menus = JSON.parse(localStorage.getItem('kj_menus') || 'null') || DEFAULT_MENUS;
+        let transaksiList = JSON.parse(localStorage.getItem('kj_transaksi') || '[]');
+        let pendingQueue = JSON.parse(localStorage.getItem('kj_pending_queue') || '[]');
         let cart = [];
-        let transaksiList = [];
         let currentVarian = 'Ice';
         let currentMetode = 'Tunai';
-        let pinKasir = sessionStorage.getItem('pin_kasir') || '';
 
-        const formatRp = (num) => 'Rp ' + num.toLocaleString('id-ID');
+        const formatRp = (num) => 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+
+        function formatWaktuSQL(date = new Date()) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+        }
 
         function pastikanPin() {
-            if (!pinKasir) {
-                pinKasir = prompt('Masukkan PIN Kasir Jogan (default: 123456):') || '';
-                sessionStorage.setItem('pin_kasir', pinKasir);
+            if (sessionStorage.getItem('kj_auth') === 'ok') return;
+            const input = prompt('Masukkan PIN Kasir Jogan (default: 123456):');
+            if (input === DEFAULT_PIN) {
+                sessionStorage.setItem('kj_auth', 'ok');
+            } else {
+                alert('PIN salah! Muat ulang halaman.');
+                throw new Error('Unauthorized');
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem('kj_menus', JSON.stringify(menus));
+            localStorage.setItem('kj_transaksi', JSON.stringify(transaksiList.slice(0, 300)));
+            localStorage.setItem('kj_pending_queue', JSON.stringify(pendingQueue));
+            updateSyncBadge();
+        }
+
+        function updateSyncBadge() {
+            const badge = document.getElementById('sync-badge');
+            if (pendingQueue.length > 0) {
+                badge.className = 'text-xs px-2.5 py-1.5 rounded bg-amber-600 text-white font-semibold animate-pulse';
+                badge.innerText = `⏳ ${pendingQueue.length} Antrean`;
+            } else {
+                badge.className = 'text-xs px-2.5 py-1.5 rounded bg-emerald-800 text-emerald-100 font-semibold';
+                badge.innerText = '● Sync OK';
+            }
+        }
+
+        async function postToSheets(payload) {
+            const res = await fetch(SHEETS_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        }
+
+        async function syncPendingQueue(manual = false) {
+            if (pendingQueue.length === 0) {
+                if (manual) alert('Semua data sudah tersinkronisasi ke Google Sheets.');
+                return;
+            }
+            const remaining = [];
+            for (const item of pendingQueue) {
+                try {
+                    await postToSheets(item);
+                } catch (e) {
+                    remaining.push(item);
+                }
+            }
+            pendingQueue = remaining;
+            saveState();
+            if (manual) {
+                alert(remaining.length === 0
+                    ? 'Berhasil mengirim seluruh antrean ke Google Sheets!'
+                    : `Masih tersisa ${remaining.length} data (cek koneksi internet).`);
             }
         }
 
         function switchTab(tab) {
             ['kasir', 'laporan', 'menu'].forEach(t => {
                 document.getElementById('tab-' + t).classList.add('hidden');
-                document.getElementById('nav-' + t).className = 'px-3 py-1 rounded text-stone-300 hover:text-white';
+                document.getElementById('nav-' + t).className = 'px-2.5 py-1 rounded text-stone-300 hover:text-white';
             });
             document.getElementById('tab-' + tab).classList.remove('hidden');
-            document.getElementById('nav-' + tab).className = 'px-3 py-1 rounded bg-amber-600 text-white font-semibold';
+            document.getElementById('nav-' + tab).className = 'px-2.5 py-1 rounded bg-amber-600 text-white font-semibold';
             document.getElementById('varian-controls').style.display = tab === 'kasir' ? 'flex' : 'none';
 
-            if (tab === 'laporan') loadLaporan();
+            if (tab === 'laporan') renderLaporan();
             if (tab === 'menu') renderManageMenu();
         }
 
         function setVarian(v) {
             currentVarian = v;
             document.getElementById('btn-ice').className = v === 'Ice'
-                ? 'px-4 py-1.5 rounded font-semibold bg-sky-600 text-white'
-                : 'px-4 py-1.5 rounded font-semibold bg-stone-700 text-stone-300';
+                ? 'px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-sky-600 text-white'
+                : 'px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-stone-700 text-stone-300';
             document.getElementById('btn-hot').className = v === 'Hot'
-                ? 'px-4 py-1.5 rounded font-semibold bg-rose-600 text-white'
-                : 'px-4 py-1.5 rounded font-semibold bg-stone-700 text-stone-300';
+                ? 'px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-rose-600 text-white'
+                : 'px-3 py-1.5 rounded font-semibold text-xs md:text-sm bg-stone-700 text-stone-300';
         }
 
         function setMetode(m) {
             currentMetode = m;
             document.getElementById('metode-tunai').className = m === 'Tunai'
-                ? 'py-1.5 rounded font-semibold text-sm bg-stone-800 text-white'
-                : 'py-1.5 rounded font-semibold text-sm bg-stone-200 text-stone-700';
+                ? 'py-2 rounded font-semibold text-sm bg-stone-800 text-white'
+                : 'py-2 rounded font-semibold text-sm bg-stone-200 text-stone-700';
             document.getElementById('metode-qris').className = m === 'QRIS'
-                ? 'py-1.5 rounded font-semibold text-sm bg-stone-800 text-white'
-                : 'py-1.5 rounded font-semibold text-sm bg-stone-200 text-stone-700';
+                ? 'py-2 rounded font-semibold text-sm bg-stone-800 text-white'
+                : 'py-2 rounded font-semibold text-sm bg-stone-200 text-stone-700';
             if (m === 'QRIS') setBayarPas();
         }
 
-        async function loadMenu() {
-            pastikanPin();
-            const res = await fetch('/api/menu', { headers: { 'X-Pin-Kasir': pinKasir } });
-            if (res.status === 401) {
-                sessionStorage.removeItem('pin_kasir');
-                pinKasir = '';
-                alert('PIN salah! Muat ulang halaman.');
-                return;
-            }
-            menus = await res.json();
+        function renderMenuGrid() {
+            const sorted = [...menus].sort((a, b) => a.kategori.localeCompare(b.kategori) || a.nama.localeCompare(b.nama));
             const grid = document.getElementById('menu-grid');
-            grid.innerHTML = menus.map(m => `
-                <button onclick="addToCart(${m.id})" class="bg-white p-4 rounded-xl shadow-sm border border-stone-200 hover:border-amber-500 text-left transition flex flex-col justify-between h-28">
+            grid.innerHTML = sorted.map(m => `
+                <button onclick="addToCart(${m.id})" class="bg-white p-3.5 md:p-4 rounded-xl shadow-sm border border-stone-200 active:border-amber-500 hover:border-amber-500 text-left transition flex flex-col justify-between h-24 md:h-28">
                     <div>
                         <span class="text-[10px] uppercase tracking-wider text-amber-700 font-bold">${m.kategori}</span>
-                        <h3 class="font-bold text-stone-800 leading-tight mt-0.5">${m.nama}</h3>
+                        <h3 class="font-bold text-stone-800 text-sm md:text-base leading-tight mt-0.5">${m.nama}</h3>
                     </div>
-                    <div class="font-semibold text-stone-600">${formatRp(m.harga)}</div>
+                    <div class="font-semibold text-stone-600 text-xs md:text-sm">${formatRp(m.harga)}</div>
                 </button>
             `).join('');
             renderManageMenu();
         }
 
+        async function pullMenuFromSheets() {
+            try {
+                const res = await fetch(SHEETS_URL);
+                const data = await res.json();
+                if (Array.isArray(data.menus) && data.menus.length > 0) {
+                    menus = data.menus;
+                    saveState();
+                    renderMenuGrid();
+                    alert(`Berhasil menarik ${menus.length} menu dari Google Sheets.`);
+                } else {
+                    alert('Tab Menu di Sheets masih kosong atau format belum diperbarui.');
+                }
+            } catch (e) {
+                alert('Gagal terhubung ke Google Sheets. Pastikan koneksi internet aktif.');
+            }
+        }
+
         function renderManageMenu() {
+            const sorted = [...menus].sort((a, b) => a.kategori.localeCompare(b.kategori) || a.nama.localeCompare(b.nama));
             const tbody = document.getElementById('manage-menu-tbody');
-            tbody.innerHTML = menus.map(m => {
+            tbody.innerHTML = sorted.map(m => {
                 const margin = m.harga > 0 ? (((m.harga - m.hpp) / m.harga) * 100).toFixed(1) : '0.0';
                 return `
                     <tr>
@@ -278,6 +380,16 @@
             }).join('');
         }
 
+        async function syncMenusToSheets() {
+            const payload = { action: "sync_menu", menus };
+            try {
+                await postToSheets(payload);
+            } catch (e) {
+                pendingQueue.push(payload);
+                saveState();
+            }
+        }
+
         async function tambahMenuBaru() {
             const nama = document.getElementById('new-nama').value.trim();
             const kategori = document.getElementById('new-kategori').value;
@@ -285,30 +397,29 @@
             const hpp = parseInt(document.getElementById('new-hpp').value) || 0;
             if (!nama || harga <= 0) return alert('Isi nama dan harga dengan benar.');
 
-            const res = await fetch('/api/menu', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-Pin-Kasir': pinKasir },
-                body: JSON.stringify({ nama, kategori, harga, hpp })
-            });
-            if (res.ok) {
-                document.getElementById('new-nama').value = '';
-                document.getElementById('new-harga').value = '';
-                document.getElementById('new-hpp').value = '';
-                loadMenu();
-            }
+            const nextId = menus.reduce((max, m) => Math.max(max, m.id), 0) + 1;
+            menus.push({ id: nextId, nama, kategori, harga, hpp });
+            saveState();
+            renderMenuGrid();
+
+            document.getElementById('new-nama').value = '';
+            document.getElementById('new-harga').value = '';
+            document.getElementById('new-hpp').value = '';
+
+            syncMenusToSheets();
         }
 
         async function hapusMenu(id) {
             if (!confirm('Hapus menu ini?')) return;
-            const res = await fetch('/api/menu/' + id, {
-                method: 'DELETE',
-                headers: { 'X-Pin-Kasir': pinKasir }
-            });
-            if (res.ok) loadMenu();
+            menus = menus.filter(m => m.id !== id);
+            saveState();
+            renderMenuGrid();
+            syncMenusToSheets();
         }
 
         function addToCart(id) {
             const item = menus.find(m => m.id === id);
+            if (!item) return;
             const existing = cart.find(c => c.menu_id === id && c.varian === currentVarian);
             if (existing) {
                 existing.qty += 1;
@@ -340,10 +451,10 @@
                         <div class="font-semibold text-sm">${c.nama} <span class="text-xs px-1.5 py-0.5 rounded bg-stone-200">${c.varian}</span></div>
                         <div class="text-xs text-stone-500">${formatRp(c.harga)} x ${c.qty}</div>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                        <button onclick="updateQty(${i}, -1)" class="w-6 h-6 bg-stone-200 rounded font-bold">-</button>
+                    <div class="flex items-center gap-2">
+                        <button onclick="updateQty(${i}, -1)" class="w-7 h-7 bg-stone-200 rounded font-bold">-</button>
                         <span class="text-sm font-bold w-4 text-center">${c.qty}</span>
-                        <button onclick="updateQty(${i}, 1)" class="w-6 h-6 bg-stone-200 rounded font-bold">+</button>
+                        <button onclick="updateQty(${i}, 1)" class="w-7 h-7 bg-stone-200 rounded font-bold">+</button>
                     </div>
                 </div>
             `).join('');
@@ -377,37 +488,57 @@
             if (bayar < total) return alert('Uang bayar kurang!');
 
             const kembalian = bayar - total;
-            const res = await fetch('/api/transaksi', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-Pin-Kasir': pinKasir },
-                body: JSON.stringify({ items: cart, total, total_hpp, bayar, kembalian, metode_bayar: currentMetode })
-            });
+            const waktu = formatWaktuSQL();
+            const ringkas = cart.map(i => `${i.nama} (${i.varian}) x${i.qty}`).join('; ');
+            const trxId = (transaksiList[0]?.id || 0) + 1;
 
-            if (res.ok) {
-                document.getElementById('struk-waktu').innerText = new Date().toLocaleString('id-ID');
-                document.getElementById('struk-items').innerHTML = cart.map(c =>
-                    `<div>${c.nama} (${c.varian})<br>${c.qty} x ${c.harga.toLocaleString('id-ID')} = ${(c.qty * c.harga).toLocaleString('id-ID')}</div>`
-                ).join('');
-                document.getElementById('struk-total').innerText = formatRp(total);
-                document.getElementById('struk-metode-label').innerText = 'BAYAR (' + currentMetode + ')';
-                document.getElementById('struk-bayar').innerText = formatRp(bayar);
-                document.getElementById('struk-kembali').innerText = formatRp(kembalian);
+            const record = {
+                id: trxId,
+                waktu,
+                detail_json: JSON.stringify(cart),
+                total,
+                total_hpp,
+                bayar,
+                kembalian,
+                metode_bayar: currentMetode
+            };
 
-                window.print();
+            transaksiList.unshift(record);
 
-                cart = [];
-                document.getElementById('input-bayar').value = '';
-                renderCart();
-            } else {
-                alert('Gagal menyimpan transaksi.');
+            const sheetsPayload = {
+                waktu,
+                detail: ringkas,
+                total,
+                bayar,
+                kembalian,
+                metode_bayar: currentMetode,
+                total_hpp
+            };
+
+            document.getElementById('struk-waktu').innerText = new Date().toLocaleString('id-ID');
+            document.getElementById('struk-items').innerHTML = cart.map(c =>
+                `<div>${c.nama} (${c.varian})<br>${c.qty} x ${c.harga.toLocaleString('id-ID')} = ${(c.qty * c.harga).toLocaleString('id-ID')}</div>`
+            ).join('');
+            document.getElementById('struk-total').innerText = formatRp(total);
+            document.getElementById('struk-metode-label').innerText = 'BAYAR (' + currentMetode + ')';
+            document.getElementById('struk-bayar').innerText = formatRp(bayar);
+            document.getElementById('struk-kembali').innerText = formatRp(kembalian);
+
+            window.print();
+
+            cart = [];
+            document.getElementById('input-bayar').value = '';
+            renderCart();
+
+            try {
+                await postToSheets(sheetsPayload);
+            } catch (e) {
+                pendingQueue.push(sheetsPayload);
             }
+            saveState();
         }
 
-        async function loadLaporan() {
-            const res = await fetch('/api/transaksi', { headers: { 'X-Pin-Kasir': pinKasir } });
-            if (!res.ok) return;
-            transaksiList = await res.json();
-
+        function renderLaporan() {
             let omzet = 0;
             let totalHpp = 0;
             const tbody = document.getElementById('laporan-tbody');
@@ -451,7 +582,15 @@
             a.click();
         }
 
-        loadMenu();
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+        window.addEventListener('online', () => syncPendingQueue(false));
+
+        pastikanPin();
+        renderMenuGrid();
+        updateSyncBadge();
+        syncPendingQueue(false);
     </script>
 </body>
 </html>
