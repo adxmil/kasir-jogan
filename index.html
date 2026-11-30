@@ -245,27 +245,31 @@
             // Hash SHA-256 lokal untuk PIN 2432 (Aman dari intipan Inspect Element)
             const LOCAL_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
 
-            while (true) {
-                const input = prompt('Masukkan PIN Kasir Jogan:');
-                if (input === null) {
-                    alert('Akses dibatalkan.');
+            const input = prompt('Masukkan PIN Kasir Jogan:');
+
+            // Jika tombol Cancel / Batal ditekan
+            if (input === null) {
+                alert('Akses dibatalkan.');
+                document.body.innerHTML = '<div style="text-align:center; margin-top:20vh; font-family:sans-serif;"><h2>Akses Ditolak</h2><p>Muat ulang halaman untuk mencoba kembali.</p></div>';
+                throw new Error('Unauthorized');
+            }
+
+            try {
+                const pinHash = await hashSHA256(input);
+
+                // Validasi ketat berbasis hash
+                if (pinHash === LOCAL_PIN_HASH) {
+                    sessionStorage.setItem('kj_auth', 'ok');
+                } else {
+                    alert('PIN salah! Akses ditolak.');
+                    // Hapus seluruh isi halaman agar tidak bisa diakses sama sekali
+                    document.body.innerHTML = '<div style="text-align:center; margin-top:20vh; font-family:sans-serif; color:red;"><h2>PIN SALAH</h2><p>Muat ulang halaman untuk memasukkan PIN yang benar.</p></div>';
                     throw new Error('Unauthorized');
                 }
-
-                try {
-                    const pinHash = await hashSHA256(input);
-
-                    // Validasi lokal berbasis hash (Sangat aman & instan)
-                    if (pinHash === LOCAL_PIN_HASH) {
-                        sessionStorage.setItem('kj_auth', 'ok');
-                        break;
-                    } else {
-                        alert('PIN salah! Silakan coba lagi.');
-                    }
-                } catch (e) {
-                    alert('Gagal memverifikasi PIN.');
-                    throw new Error('Unauthorized');
-                }
+            } catch (e) {
+                alert('Terjadi kesalahan verifikasi.');
+                document.body.innerHTML = '<div style="text-align:center; margin-top:20vh; font-family:sans-serif; color:red;"><h2>Akses Diblokir</h2></div>';
+                throw new Error('Unauthorized');
             }
         }
 
